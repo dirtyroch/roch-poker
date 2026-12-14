@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0b2a1c">
+<title>Poker</title>
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="style.css">
+<script src="config.js"></script>
+</head>
+<body>
+<div id="app">
+  <!-- Home -->
+  <section id="home" class="screen">
+    <div class="home-card">
+      <div class="logo"><span class="logo-chip"></span><h1 class="game-name"></h1></div>
+      <p class="tagline"></p>
+      <button id="avatarBtn" class="avatar-big" aria-label="Customize your character"></button>
+      <button id="customize" class="link">✏️ Customize character</button>
+      <input id="name" maxlength="16" placeholder="Your name" autocomplete="nickname">
+      <button id="create" class="btn primary big">Create Table</button>
+      <div class="join-row"><input id="code" maxlength="4" placeholder="CODE" autocapitalize="characters"><button id="join" class="btn big">Join</button></div>
+      <p class="fine">Play money only. Free chips, nothing to buy, no cash-out.</p>
+      <button class="link" data-open="howto">How to play</button>
+      <p id="homeErr" class="err"></p>
+    </div>
+  </section>
+
+  <!-- Character maker -->
+  <section id="creator" class="screen hidden">
+    <div class="creator">
+      <div class="creator-top"><button class="btn small" id="crBack">← Done</button><h2>Your Character</h2><button class="btn small" id="crRandom">🎲 Random</button></div>
+      <div class="creator-preview" id="crPreview"></div>
+      <div class="tabs" id="crTabs"></div>
+      <div class="tab-body" id="crBody"></div>
+    </div>
+  </section>
+
+  <!-- Table -->
+  <section id="table" class="screen hidden">
+    <header class="topbar">
+      <button class="icon" id="menuBtn" aria-label="Menu">☰</button>
+      <div class="room">Table <b id="roomCode"></b></div>
+      <div id="blinds" class="blinds"></div>
+      <button class="pill hidden" id="bombVote">💣 Vote</button>
+      <button class="icon" id="soundBtn" aria-label="Sound">🔊</button>
+    </header>
+    <div class="felt-wrap">
+      <div class="felt" id="felt">
+        <div class="rail"></div>
+        <div class="center">
+          <div class="bomb-badge hidden" id="bombBadge">💣 BOMB POT</div>
+          <div class="board" id="board"></div>
+          <div class="pot" id="pot"><div class="pot-chips" id="potChips"></div><div class="pot-amt" id="potAmt"></div></div>
+          <div class="callout hidden" id="callout"></div>
+        </div>
+        <div id="seats"></div>
+      </div>
+    </div>
+    <div class="feed" id="feed"></div>
+    <footer class="dock" id="dock">
+      <div class="mine">
+        <div class="my-cards" id="myCards"></div>
+        <div class="my-label" id="myLabel"></div>
+      </div>
+      <div class="actions" id="actions"></div>
+      <div class="raise hidden" id="raisePanel">
+        <div class="quick" id="quick"></div>
+        <div class="slider-row"><button class="btn small" id="minus">−</button><input type="range" id="slider"><button class="btn small" id="plus">+</button></div>
+        <div class="raise-row"><button class="btn" id="raiseCancel">Back</button><button class="btn primary" id="raiseGo"></button></div>
+      </div>
+    </footer>
+    <button class="fab chat-fab" id="chatFab">💬<span class="badge hidden" id="unread"></span></button>
+    <button class="fab emote-fab" id="emoteFab">😀</button>
+    <div class="emote-grid hidden" id="emoteGrid"></div>
+    <div class="chat hidden" id="chat">
+      <div class="chat-head"><b>Table chat</b><button class="icon" id="chatClose">✕</button></div>
+      <div class="chat-log" id="chatLog"></div>
+      <form class="chat-form" id="chatForm"><input id="chatInput" maxlength="140" placeholder="Say something…" autocomplete="off"><button class="btn primary">Send</button></form>
+    </div>
+    <div class="toast-area" id="toasts"></div>
+  </section>
+
+  <!-- Menu -->
+  <div class="modal hidden" id="menu">
+    <div class="sheet">
+      <div class="sheet-head"><h2>Menu</h2><button class="icon" data-close>✕</button></div>
+      <div id="hostBox" class="group">
+        <h3>Host controls</h3>
+        <div class="row"><button class="btn primary" id="startBtn">Start game</button><button class="btn" id="addBot">+ Bot</button><button class="btn" id="removeBot">− Bot</button></div>
+        <label>Blinds <select id="setBlinds"></select></label>
+        <label>Starting chips <select id="setStack"></select></label>
+        <label>Bomb pots <select id="setBomb"><option value="off">Off</option><option value="every">Every few hands</option><option value="vote">When players vote</option></select></label>
+        <label id="everyRow">Bomb pot every <select id="setEvery"></select> hands</label>
+        <label>Bomb pot ante <select id="setAnte"></select></label>
+        <label>Turn timer <select id="setTimer"><option value="15">15s</option><option value="25">25s</option><option value="40">40s</option><option value="60">60s</option></select></label>
+        <div class="row"><button class="btn" id="bombNextBtn">💣 Bomb next hand</button></div>
+      </div>
+      <div class="group">
+        <h3>Your view</h3>
+        <div class="label">Table felt</div><div class="swatches" id="feltSw"></div>
+        <div class="label">Card backs</div><div class="swatches" id="backSw"></div>
+        <label class="check"><input type="checkbox" id="fourColor"> Four-color deck (easier to read suits)</label>
+      </div>
+      <div class="group">
+        <div class="row"><button class="btn" id="editChar">✏️ Character</button><button class="btn" data-open="howto">How to play</button><button class="btn" id="shareBtn">Invite</button></div>
+        <div class="row"><button class="btn" id="rebuyMenu">Get free chips</button><button class="btn danger" id="leaveBtn">Leave table</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal hidden" id="howto">
+    <div class="sheet">
+      <div class="sheet-head"><h2>How to play</h2><button class="icon" data-close>✕</button></div>
+      <div class="howto">
+        <p><b>Goal:</b> win chips by having the best 5-card hand at the end, or by getting everyone else to fold.</p>
+        <p><b>Each hand:</b> you get 2 cards. 5 shared cards come out in the middle: the <b>flop</b> (3), the <b>turn</b> (1) and the <b>river</b> (1). Use any 5 of your 7 cards.</p>
+        <p><b>Your turn</b> (your seat glows): <b>Fold</b> to give up, <b>Check</b> to pass if nobody bet, <b>Call</b> to match a bet, or <b>Raise</b> to bet more. No-limit means you can bet everything you have (<b>All-in</b>).</p>
+        <p><b>Blinds:</b> the two players left of the dealer button (D) put in a small and big blind to start the action. A raise has to be at least as big as the last raise.</p>
+        <p><b>💣 Bomb pots:</b> everyone puts in the same ante, there's no betting before the flop, and the flop comes right away. Big pot, lots of action.</p>
+        <p><b>All-in and side pots:</b> if you go all-in you can only win what you matched. Extra chips go to a side pot for the others.</p>
+        <p><b>Hand ranks</b> (best to worst): Royal Flush, Straight Flush, Four of a Kind, Full House, Flush, Straight, Three of a Kind, Two Pair, Pair, High Card. Your hand's name shows under your cards.</p>
+        <p><b>Out of chips?</b> Tap <b>Get free chips</b>. It's all play money.</p>
+      </div>
+    </div>
+  </div>
+</div>
+<audio id="aPre" preload="none"></audio>
+<script src="avatar.js"></script>
+<script src="chips.js"></script>
+<script src="/socket.io/socket.io.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

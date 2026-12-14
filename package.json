@@ -1,0 +1,25 @@
+{
+  "name": "roch-poker",
+  "version": "0.1.0",
+  "description": "Roch 'Em: No-Limit Texas Hold'em + Bomb Pots for 2-10 phones. Play money only. Room codes, no accounts, bots fill seats.",
+  "main": "server.js",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/*.test.js",
+    "shots": "node scripts/shots.js"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "socket.io": "^4.8.1"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^24.10.0",
+    "socket.io-client": "^4.8.1"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

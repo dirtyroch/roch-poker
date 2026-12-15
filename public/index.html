@@ -8,6 +8,7 @@
 <link rel="icon" href="favicon.svg">
 <link rel="stylesheet" href="style.css">
 <script src="config.js"></script>
+<script src="bg.js"></script>
 </head>
 <body>
 <div id="app">
@@ -44,9 +45,12 @@
       <div class="room">Table <b id="roomCode"></b></div>
       <div id="blinds" class="blinds"></div>
       <button class="pill hidden" id="bombVote">💣 Vote</button>
+      <button class="pill hidden" id="bombArm" aria-label="Arm a bomb pot for the next hand">💣</button>
       <button class="icon" id="soundBtn" aria-label="Sound">🔊</button>
     </header>
-    <div class="felt-wrap">
+    <div class="felt-wrap" id="feltWrap">
+      <div class="bomb-banner hidden" id="bombBanner">💣 BOMB POT NEXT HAND</div>
+      <div class="bomb-splash hidden" id="bombSplash"></div>
       <div class="felt" id="felt">
         <div class="rail"></div>
         <div class="center">
@@ -56,6 +60,7 @@
           <div class="callout hidden" id="callout"></div>
         </div>
         <div id="seats"></div>
+        <div id="emoteLayer" aria-hidden="true"></div>
       </div>
     </div>
     <div class="feed" id="feed"></div>
@@ -102,6 +107,11 @@
         <div class="label">Table felt</div><div class="swatches" id="feltSw"></div>
         <div class="label">Card backs</div><div class="swatches" id="backSw"></div>
         <label class="check"><input type="checkbox" id="fourColor"> Four-color deck (easier to read suits)</label>
+        <div class="label">Table background</div><div class="bgs" id="bgSw"></div>
+        <label class="check">Custom color <input type="color" id="bgColor" value="#2b59c3" class="colorpick"></label>
+        <div class="label">Music</div>
+        <label class="check"><input type="checkbox" id="musicOn"> Ragtime piano music</label>
+        <label class="check vol">Volume <input type="range" id="musicVol" min="0" max="100" step="1"></label>
       </div>
       <div class="group">
         <div class="row"><button class="btn" id="editChar">✏️ Character</button><button class="btn" data-open="howto">How to play</button><button class="btn" id="shareBtn">Invite</button></div>

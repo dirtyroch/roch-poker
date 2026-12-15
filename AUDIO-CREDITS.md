@@ -13,3 +13,6 @@ All sounds in `public/audio/` are real recorded card and chip foley from **Kenne
 | allin.mp3 | All-in, bomb pot | chips-handle-1 + chips-collide-1 |
 | win.mp3 | Pot pushed to the winner | chips-collide-1 + chips-handle-3 + chips-stack-1 |
 | tap.mp3 | Your turn / UI tap | click_002 |
+| boom.mp3 | Bomb pot starts | impactPunch_heavy_000 + impactPlate_heavy_002 (both pitched down) + impactMetal_heavy_000 + chips-collide-2 layered (Kenney Impact Sounds / Casino Audio, CC0) |
+
+Music and everything else: see `CREDITS.md`.

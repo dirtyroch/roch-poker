@@ -229,3 +229,16 @@ test('random play keeps every chip accounted for', () => {
     for (const s of t.seats) if (s) assert.ok(s.stack >= 0);
   }
 });
+
+test('deal event carries the real deal order; bomb event carries every ante', () => {
+  const t = table({ 0: 1000, 1: 1000, 2: 1000, 3: 1000 }, { bombMode: 'every', bombEvery: 1, bombAnte: 5 });
+  t.startHand();
+  const ev = t.drain();
+  const d = ev.find(e => e.type === 'deal'), b = ev.find(e => e.type === 'bomb');
+  assert.equal(d.order.length, 4);
+  assert.equal(d.order[0], (d.button + 1) % 4, 'first card goes left of the button');
+  assert.equal(d.order[3], d.button, 'dealer gets the last card of each round');
+  assert.deepEqual(b.seats.slice().sort(), [0, 1, 2, 3]);
+  for (const s of b.seats) assert.equal(b.paid[s], b.ante);
+  assert.equal(t.view(0).bombArmed, false);
+});

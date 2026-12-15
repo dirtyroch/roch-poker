@@ -11,7 +11,7 @@
   document.querySelectorAll('.tagline').forEach(e => (e.textContent = G.TAGLINE));
 
   // ---------- Sound: real recorded card and chip foley (Kenney CC0) ----------
-  const SND = { shuffle: ['shuffle'], deal: ['deal1', 'deal2'], flip: ['flip'], fold: ['fold'], check: ['check'], bet: ['bet1', 'bet2', 'chip'], allin: ['allin'], win: ['win'], tap: ['tap'] };
+  const SND = { shuffle: ['shuffle'], deal: ['deal1', 'deal2'], flip: ['flip'], fold: ['fold'], check: ['check'], bet: ['bet1', 'bet2', 'chip'], allin: ['allin'], win: ['win'], tap: ['tap'], boom: ['boom'] };
   let muted = LS.get('mute', false);
   const cache = {};
   function play(name, vol = 0.8) {
@@ -20,12 +20,27 @@
     const base = cache[f] || (cache[f] = new Audio('audio/' + f + '.mp3'));
     const a = base.cloneNode(); a.volume = vol; a.play().catch(() => {});
   }
-  function setMute(m) { muted = m; LS.set('mute', m); $('#soundBtn').textContent = m ? '🔇' : '🔊'; }
+  function setMute(m) { muted = m; LS.set('mute', m); $('#soundBtn').textContent = m ? '🔇' : '🔊'; musicSync(); }
+
+  // ---------- Music: public-domain ragtime piano loop (see CREDITS.md). On by default, low volume, starts after the first tap ----------
+  let musicOn = LS.get('music', true), musicVol = LS.get('musicVol', 0.18), mus = null, gesture = false;
+  function musicSync() {
+    const want = musicOn && !muted && gesture && !document.hidden;
+    if (want && !mus) { mus = new Audio('audio/music/maple-leaf-rag.mp3'); mus.loop = true; mus.preload = 'auto'; }
+    if (!mus) return;
+    mus.volume = Math.max(0, Math.min(1, musicVol));
+    if (want) mus.play().catch(() => {}); else mus.pause();
+  }
+  const firstGesture = () => { if (gesture) return; gesture = true; ['pointerdown', 'keydown', 'touchend'].forEach(ev => document.removeEventListener(ev, firstGesture, true)); musicSync(); };
+  ['pointerdown', 'keydown', 'touchend'].forEach(ev => document.addEventListener(ev, firstGesture, true));
+  document.addEventListener('visibilitychange', musicSync);
 
   // ---------- View options (per player) ----------
   const FELTS = { green: ['#13804a', '#0a4a2b'], blue: ['#1f5fa3', '#0e2c55'], red: ['#9b1f2a', '#560f15'], purple: ['#6a3197', '#351550'], black: ['#34343a', '#111114'], teal: ['#138a83', '#0a4a46'] };
   const BACKS = { red: ['#b71c1c', '#e53935', ''], blue: ['#0d47a1', '#1e88e5', 'pat-diamond'], black: ['#111', '#444', 'pat-dots'], gold: ['#8a6d1d', '#f4c430', 'pat-gold'] };
-  let felt = LS.get('felt', 'green'), back = LS.get('back', 'red'), four = LS.get('four', false);
+  let felt = LS.get('felt', 'green'), back = LS.get('back', 'red'), four = LS.get('four', false), bg = LS.get('bg', BG.DEFAULT), bgColor = LS.get('bgColor', '#2b59c3');
+  const bgKeys = () => Object.keys(BG.COLORS).concat(['custom'], Object.keys(BG.THEMES));
+  const bgName = k => k === 'custom' ? 'Custom' : (BG.COLORS[k] || BG.THEMES[k])[0];
   function applyView() {
     const f = FELTS[felt] || FELTS.green, b = BACKS[back] || BACKS.red, r = document.documentElement.style;
     r.setProperty('--felt', f[0]); r.setProperty('--felt2', f[1]); r.setProperty('--back1', b[0]); r.setProperty('--back2', b[1]);
@@ -33,14 +48,26 @@
     $('#feltSw').innerHTML = Object.entries(FELTS).map(([k, v]) => '<button data-felt="' + k + '" class="' + (k === felt ? 'on' : '') + '" title="' + k + '" style="background:radial-gradient(' + v[0] + ',' + v[1] + ')"></button>').join('');
     $('#backSw').innerHTML = Object.keys(BACKS).map(k => '<button data-back="' + k + '" class="card back ' + BACKS[k][2] + (k === back ? ' on' : '') + '" title="' + k + '" style="--back1:' + BACKS[k][0] + ';--back2:' + BACKS[k][1] + ';width:40px;height:56px"></button>').join('');
     $('#fourColor').checked = !!four;
+    if (!bgKeys().includes(bg)) bg = BG.DEFAULT;
+    const R = BG.resolve(bg, bgColor);
+    r.setProperty('--bg-base', R.base); r.setProperty('--bg-img', R.img); r.setProperty('--bg-size', R.size); r.setProperty('--bg-dim', R.dim);
+    $('#bgSw').innerHTML = bgKeys().map(k => '<button data-bg="' + k + '" class="' + (k === bg ? 'on' : '') + '" title="' + bgName(k) + '"><span>' + bgName(k) + '</span></button>').join('');
+    const PV = { casino: '130px', suits: '80px', eighties: '100px', franklin: '620px' };
+    $('#bgSw').querySelectorAll('[data-bg]').forEach(b => { const q = BG.resolve(b.dataset.bg, bgColor); b.style.backgroundColor = q.base; b.style.backgroundImage = q.img; b.style.backgroundSize = PV[b.dataset.bg] || 'auto'; });
+    $('#bgColor').value = bgColor;
+    $('#musicOn').checked = !!musicOn; $('#musicVol').value = Math.round(musicVol * 100);
   }
   document.addEventListener('click', e => {
     const fb = e.target.closest('[data-felt]'); if (fb) { felt = fb.dataset.felt; LS.set('felt', felt); applyView(); }
     const bb = e.target.closest('[data-back]'); if (bb) { back = bb.dataset.back; LS.set('back', back); applyView(); if (S) render(S); }
+    const bs = e.target.closest('[data-bg]'); if (bs) { bg = bs.dataset.bg; LS.set('bg', bg); applyView(); }
     const op = e.target.closest('[data-open]'); if (op) $('#' + op.dataset.open).classList.remove('hidden');
     if (e.target.matches('[data-close]') || e.target.classList.contains('modal')) e.target.closest('.modal').classList.add('hidden');
   });
   $('#fourColor').onchange = e => { four = e.target.checked; LS.set('four', four); applyView(); };
+  $('#bgColor').oninput = e => { bgColor = e.target.value; bg = 'custom'; LS.set('bgColor', bgColor); LS.set('bg', bg); applyView(); };
+  $('#musicOn').onchange = e => { musicOn = e.target.checked; LS.set('music', musicOn); musicSync(); };
+  $('#musicVol').oninput = e => { musicVol = e.target.value / 100; LS.set('musicVol', musicVol); musicSync(); };
   applyView(); setMute(muted);
 
   // ---------- Cards ----------
@@ -185,7 +212,7 @@
       const shown = p.cards && p.cards[0] !== '??' && i !== my;
       const cls = ['seat', turn ? 'turn' : '', p.folded ? 'folded' : '', p.sittingOut || !s.connected[i] ? 'out' : '', pos.x > 55 ? 'left' : '', shown ? 'show' : '', winSeats.has(i) ? 'winner' : ''].join(' ');
       let cards = '';
-      if (p.cards && (i !== my || shown)) cards = '<div class="hole">' + p.cards.map(c => cardHTML(c, bestCards.has(c) ? 'win' : (result && !result.byFold && shown ? 'dim' : ''))).join('') + '</div>';
+      if (p.cards && (i !== my || shown)) cards = '<div class="hole">' + p.cards.map((c, k) => cardHTML(c, unland(h, i, k) + (bestCards.has(c) ? 'win' : (result && !result.byFold && shown ? 'dim' : '')))).join('') + '</div>';
       const last = p.allIn ? 'allin' : p.last;
       const lastTxt = { allin: 'All-in', fold: 'Fold', check: 'Check', call: 'Call', bet: 'Bet', raise: 'Raise', SB: 'SB', BB: 'BB' }[last] || '';
       const btnPos = s.button === i ? '<div class="dealer" style="left:calc(50% - 10px + ' + (-40 * Math.cos(pos.a + 0.7)).toFixed(1) + 'px);top:' + (17 - 40 * Math.sin(pos.a + 0.7)).toFixed(1) + 'px">D</div>' : '';
@@ -200,8 +227,9 @@
     // Board
     const board = h ? h.board : [];
     const shownBoard = $('#board').children.length;
-    $('#board').innerHTML = board.map((c, k) => cardHTML(c, (k >= (prev && prev.hand && prev.hand.num === h.num ? (prev.hand.board || []).length : 0) ? 'deal ' : '') + (bestCards.has(c) ? 'win' : (result && !result.byFold ? 'dim' : '')))).join('');
-    $('#board').querySelectorAll('.deal').forEach((el, k) => (el.style.animationDelay = (k * 0.12) + 's'));
+    const hold = !!(deal && deal.bomb && h && deal.num === h.num && Date.now() < deal.boardAt + 500), holdBase = hold ? Math.max(0, (deal.boardAt - Date.now()) / 1000) : 0;
+    $('#board').innerHTML = board.map((c, k) => cardHTML(c, (hold || k >= (prev && prev.hand && prev.hand.num === h.num ? (prev.hand.board || []).length : 0) ? 'deal ' : '') + (bestCards.has(c) ? 'win' : (result && !result.byFold ? 'dim' : '')))).join('');
+    $('#board').querySelectorAll('.deal').forEach((el, k) => (el.style.animationDelay = (holdBase + k * 0.12) + 's'));
     void shownBoard;
     // Pot
     const behind = h ? (h.done ? 0 : h.potBehind) : 0;
@@ -223,7 +251,9 @@
     // Host menu
     $('#hostBox').classList.toggle('hidden', !s.isHost);
     $('#startBtn').textContent = s.running ? '⏸ Pause after hand' : '▶ Start game';
-    $('#bombNextBtn').classList.toggle('on', !!s.bombNext);
+    $('#bombBanner').classList.toggle('hidden', !s.bombNext);
+    const arm = $('#bombArm'); arm.classList.toggle('hidden', !s.isHost); arm.classList.toggle('on', !!s.bombArmed); arm.classList.add('arm'); arm.textContent = s.bombArmed ? '💣 ON' : '💣';
+    const bn = $('#bombNextBtn'); bn.classList.toggle('on', !!s.bombArmed); bn.textContent = s.bombArmed ? '💣 Bomb next hand: ON · tap to cancel' : '💣 Bomb next hand: OFF · tap to arm';
     syncSettings(s);
     renderDock(s);
     $('#feed').textContent = (s.feed || []).slice(-1)[0] || '';
@@ -232,7 +262,7 @@
   function renderDock(s) {
     const me = s.seats[s.mySeat], h = s.hand, L = s.me && s.me.legal;
     const inHand = h && me && me.inHand && !h.done;
-    $('#myCards').innerHTML = me && me.inHand && me.cards ? me.cards.map(c => cardHTML(c, h.done && h.result && new Set(h.result.pots.flatMap(p => p.best || [])).has(c) ? 'win' : '')).join('') : '';
+    $('#myCards').innerHTML = me && me.inHand && me.cards ? me.cards.map((c, k) => cardHTML(c, unland(h, s.mySeat, k) + (h.done && h.result && new Set(h.result.pots.flatMap(p => p.best || [])).has(c) ? 'win' : ''))).join('') : '';
     $('#myLabel').textContent = me && me.inHand && !me.folded && s.me ? s.me.label : (me && me.folded && inHand ? 'Folded' : '');
     const A = $('#actions');
     if (!raiseOpen || !L) $('#raisePanel').classList.add('hidden'), A.classList.remove('hidden'), (raiseOpen = false);
@@ -305,7 +335,9 @@
   $('#startBtn').onclick = () => sock.emit('start');
   $('#addBot').onclick = () => sock.emit('addBot');
   $('#removeBot').onclick = () => sock.emit('removeBot');
-  $('#bombNextBtn').onclick = () => sock.emit('bombNext');
+  const armBomb = () => sock.emit('bombNext', null, r => { if (r && !r.ok && r.error) toast('<b>!</b> ' + esc(r.error)); });
+  $('#bombNextBtn').onclick = () => { armBomb(); $('#menu').classList.add('hidden'); };
+  $('#bombArm').onclick = armBomb;
   $('#bombVote').onclick = () => sock.emit('voteBomb');
   $('#rebuyMenu').onclick = () => sock.emit('rebuy');
   $('#menuBtn').onclick = () => $('#menu').classList.remove('hidden');
@@ -330,22 +362,72 @@
     setTimeout(() => { d.style.opacity = '0'; }, delay + 520);
     setTimeout(() => d.remove(), delay + 900);
   }
+  // ---- Dealing: cards fly one at a time from the dealer, in real deal order, face down. Overlay only: never blocks taps. ----
+  let deal = null; // { num, bomb, landed:Set, until, boardAt }
+  const dealing = h => !!(deal && h && deal.num === h.num && Date.now() < deal.until);
+  const unland = (h, seat, k) => (dealing(h) && !deal.landed.has(seat + ':' + k) ? 'unland ' : '');
+  const FLY_MS = 340;
+  function beginDeal(e, s) {
+    const order = (e.order || []).filter(i => s.seats[i]), n = order.length * 2;
+    if (!n || !s.hand || s.hand.num !== e.hand) return null;
+    const t0 = e.bomb ? 500 : 0, step = Math.min(120, 1200 / n), total = t0 + (n - 1) * step + FLY_MS, now = Date.now();
+    deal = { num: e.hand, bomb: !!e.bomb, landed: new Set(), until: now + total + 300, boardAt: now + total - 60, order, n, t0, step };
+    return deal;
+  }
+  function launchDeal(d) {
+    play('shuffle', 0.6);
+    for (let idx = 0; idx < d.n; idx++) {
+      const seat = d.order[idx % d.order.length], k = Math.floor(idx / d.order.length);
+      setTimeout(() => {
+        if (deal !== d || !S) return;
+        const key = seat + ':' + k;
+        const tgt = () => seat === S.mySeat ? document.querySelectorAll('#myCards .card')[k] : (seatEl(seat) && seatEl(seat).querySelectorAll('.hole .card')[k]);
+        const t = tgt(), from = rectOf(seatEl(S.button) && seatEl(S.button).querySelector('.ava')) || rectOf($('#felt')), to = rectOf(t) || rectOf(seatEl(seat) && seatEl(seat).querySelector('.ava'));
+        const land = () => { d.landed.add(key); const q = tgt(); if (q) q.classList.remove('unland'); };
+        if (!from || !to) return land();
+        const tr = t ? t.getBoundingClientRect() : { width: 22, height: 31 }, w = Math.max(18, Math.min(48, tr.width || 22)), hh = w * 1.42;
+        const wrap = document.createElement('div'); wrap.innerHTML = cardHTML('??', 'flycard'); const el = wrap.firstChild;
+        el.style.width = w + 'px'; el.style.height = hh + 'px'; document.body.appendChild(el);
+        const a = 'translate(' + (from.x - w / 2) + 'px,' + (from.y - hh / 2) + 'px)', b = 'translate(' + (to.x - w / 2) + 'px,' + (to.y - hh / 2) + 'px)';
+        const rot = (Math.random() * 16 - 8).toFixed(1);
+        const an = el.animate ? el.animate([{ transform: a + ' rotate(-25deg) scale(.7)', opacity: 1 }, { transform: b + ' rotate(' + rot + 'deg) scale(1)', opacity: 1 }], { duration: FLY_MS, easing: 'cubic-bezier(.25,.7,.3,1)', fill: 'forwards' }) : null;
+        if (idx % (d.step >= 90 ? 1 : 2) === 0) play('deal', 0.45);
+        const done = () => { land(); el.remove(); };
+        if (an) an.onfinish = done; else setTimeout(done, FLY_MS);
+        setTimeout(() => { if (el.isConnected) done(); }, FLY_MS + 400);
+      }, d.t0 + idx * d.step);
+    }
+  }
+  function bombMoment(e) {
+    play('boom', 1);
+    const sp = $('#bombSplash');
+    let sparks = ''; for (let k = 0; k < 14; k++) sparks += '<i style="--a:' + (k * 360 / 14 + Math.random() * 12).toFixed(0) + 'deg;--d:' + (110 + Math.random() * 90).toFixed(0) + 'px">' + (k % 3 ? '💥' : '🔥') + '</i>';
+    sp.innerHTML = '<div class="ring"></div><div class="ring r2"></div>' + sparks + '<div class="boom-txt">💣 BOMB POT!</div><div class="ante-txt">Everyone antes ' + fmt(e.ante) + '</div>';
+    sp.classList.remove('hidden');
+    clearTimeout(sp._t); sp._t = setTimeout(() => sp.classList.add('hidden'), 1800);
+    const fw = $('#feltWrap'); fw.classList.remove('quake'); void fw.offsetWidth; fw.classList.add('quake'); setTimeout(() => fw.classList.remove('quake'), 600);
+    const pr = rectOf($('#potChips'));
+    (e.seats || []).forEach((sd, i) => fly(rectOf(seatEl(sd) && seatEl(sd).querySelector('.ava')), pr, (e.paid || {})[sd] || e.ante, 200 + i * 60));
+  }
   function onState(s) {
     const events = s.events || [];
     const before = {};
     if (S) S.seats.forEach((p, i) => { if (p && p.bet) before[i] = { r: rectOf(document.getElementById('bet-' + i)), amt: p.bet }; });
     const potR = rectOf($('#potChips'));
     const prevS = S; prev = S; S = s;
+    const dealEv = events.find(e => e.type === 'deal'), dl = dealEv ? beginDeal(dealEv, s) : null;
     if ($('#creator').classList.contains('hidden')) render(s);
+    if (dl) launchDeal(dl);
     let runout = 0;
     for (const e of events) {
-      if (e.type === 'deal') { play('shuffle', 0.6); setTimeout(() => play('deal', 0.7), 450); setTimeout(() => play('deal', 0.7), 650); }
-      else if (e.type === 'bomb') { play('allin'); toast('💣 <b>Bomb pot!</b> Everyone antes ' + fmt(e.ante)); }
+      if (e.type === 'deal') { /* handled above: dealing animation + sounds */ }
+      else if (e.type === 'bombArm') { play('tap', 0.6); toast(e.on ? '💣 <b>Bomb pot armed</b> by ' + esc(e.by) + ': next hand!' : '💣 Bomb pot <b>canceled</b> by ' + esc(e.by)); }
+      else if (e.type === 'bomb') { bombMoment(e); toast('💣 <b>Bomb pot!</b> Everyone antes ' + fmt(e.ante)); }
       else if (e.type === 'act') {
         play({ fold: 'fold', check: 'check', allin: 'allin' }[e.action] || 'bet');
         if (['call', 'bet', 'raise', 'allin'].includes(e.action)) { const b = document.getElementById('bet-' + e.seat); fly(rectOf(seatEl(e.seat) && seatEl(e.seat).querySelector('.ava')), rectOf(b), (s.seats[e.seat] || {}).bet || e.amount); }
       } else if (e.type === 'collect') { for (const k of e.seats) if (before[k]) fly(before[k].r, potR || rectOf($('#potChips')), before[k].amt); play('bet', 0.5); }
-      else if (e.type === 'street') { setTimeout(() => play('flip', 0.7), runout * 700); if (e.runout) runout++; }
+      else if (e.type === 'street') { setTimeout(() => play('flip', 0.7), runout * 700 + (dl && dl.bomb ? Math.max(0, dl.boardAt - Date.now()) : 0)); if (e.runout) runout++; }
       else if (e.type === 'result') {
         const pr = rectOf($('#potChips')) || potR;
         setTimeout(() => { e.result.pots.forEach(p => p.winners.forEach(w => fly(pr, rectOf(seatEl(w) && seatEl(w).querySelector('.ava')), p.pays[w]))); play('win'); }, 500 + runout * 700);
@@ -369,11 +451,24 @@
   $('#emoteGrid').innerHTML = Object.entries(EMO).map(([k, v]) => '<button data-e="' + k + '" class="' + (k === 'gg' ? 'gg' : '') + '" title="' + k + '">' + v[0] + '</button>').join('');
   $('#emoteFab').onclick = () => $('#emoteGrid').classList.toggle('hidden');
   $('#emoteGrid').onclick = e => { const b = e.target.closest('[data-e]'); if (b) { sock.emit('emote', b.dataset.e); $('#emoteGrid').classList.add('hidden'); } };
+  // Emotes live in their own overlay layer (#emoteLayer), outside the seats that re-render every action.
+  // Per player: queued one after another, each plays for a fixed EMOTE_MS no matter what the table does.
+  const EMOTE_MS = 2500, emoQ = {};
   function onEmote({ seat, id }) {
-    const el = seatEl(seat), v = EMO[id]; if (!el || !v) return;
-    const d = document.createElement('div'); d.className = 'emote ' + v[1]; d.textContent = v[0]; el.appendChild(d);
-    if (v[2]) for (let k = 0; k < 6; k++) { const r = document.createElement('span'); r.className = 'rain'; r.textContent = v[2]; r.style.left = (k * 14 - 30) + 'px'; r.style.top = '-30px'; r.style.animationDelay = (k * 0.12) + 's'; el.appendChild(r); setTimeout(() => r.remove(), 2400); }
-    setTimeout(() => d.remove(), 2500);
+    if (!EMO[id]) return;
+    const q = emoQ[seat] || (emoQ[seat] = { list: [], busy: false });
+    if (q.list.length < 6) q.list.push(id);
+    nextEmote(seat);
+  }
+  function nextEmote(seat) {
+    const q = emoQ[seat]; if (!q || q.busy || !q.list.length) return;
+    q.busy = true;
+    const v = EMO[q.list.shift()], pos = slot(seat, S ? S.mySeat : 0);
+    const w = document.createElement('div'); w.className = 'emo-w'; w.dataset.seat = seat; w.style.left = pos.x + '%'; w.style.top = pos.y + '%';
+    const d = document.createElement('div'); d.className = 'emote ' + v[1]; d.textContent = v[0]; w.appendChild(d);
+    if (v[2]) for (let k = 0; k < 6; k++) { const r = document.createElement('span'); r.className = 'rain'; r.textContent = v[2]; r.style.left = (k * 14 - 30) + 'px'; r.style.top = '-30px'; r.style.animationDelay = (k * 0.12) + 's'; w.appendChild(r); }
+    $('#emoteLayer').appendChild(w);
+    setTimeout(() => { w.remove(); q.busy = false; nextEmote(seat); }, EMOTE_MS);
   }
   let unread = 0;
   function addChatLine(l) {

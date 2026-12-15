@@ -19,7 +19,7 @@ function createGameServer(opts = {}) {
   const io = new Server(server, { cors: { origin: false } });
   const rooms = new Map();
   const fast = !!opts.fast; // tests: shorter pauses
-  const T = { bot: fast ? [30, 60] : [700, 1600], next: fast ? 150 : 5200, nextFold: fast ? 100 : 2600, gone: fast ? 300 : 6000 };
+  const T = { bot: fast ? [30, 60] : [700, 1600], next: fast ? 150 : 5200, nextFold: fast ? 100 : 2600, gone: fast ? 300 : 6000, bombGap: fast ? 80 : 1500 };
 
   app.get(['/health', '/healthz'], (_req, res) => res.json({ ok: true, rooms: rooms.size }));
   app.get('/config.js', (_req, res) => { res.type('application/javascript').send('window.GAME=' + JSON.stringify(CONFIG) + ';'); });
@@ -62,6 +62,7 @@ function createGameServer(opts = {}) {
     const F = n => Number(n).toLocaleString('en-US');
     if (e.type === 'act') s = nm(e.seat) + ' ' + ({ fold: 'folds', check: 'checks', call: 'calls ' + F(e.amount), bet: 'bets ' + F(e.amount), raise: 'raises to ' + F(e.amount), allin: 'is ALL IN for ' + F(e.amount) }[e.action] || e.action);
     else if (e.type === 'bomb') s = '💣 Bomb pot! Everyone antes ' + F(e.ante);
+    else if (e.type === 'bombArm') s = e.on ? '💣 ' + e.by + ' armed a bomb pot for the next hand' : e.by + ' canceled the bomb pot';
     else if (e.type === 'result') s = e.result.pots.filter(p => !p.returned).map(p => p.winners.map(nm).join(' & ') + ' win' + (p.winners.length > 1 ? '' : 's') + ' ' + F(p.amount) + (p.hand ? ' with ' + p.hand : '')).join(' · ');
     else if (e.type === 'deal') s = 'Hand #' + e.hand;
     if (s) { room.feed.push(s); if (room.feed.length > 30) room.feed.shift(); }
@@ -88,7 +89,7 @@ function createGameServer(opts = {}) {
       return;
     }
     if (room.running && t.canStart()) {
-      const wait = !h ? 600 : (h.result && h.result.byFold ? T.nextFold : T.next);
+      const wait = t.bombNext ? (h ? T.bombGap : 0) : !h ? 600 : (h.result && h.result.byFold ? T.nextFold : T.next);
       room.timer = setTimeout(() => { if (room.running && t.canStart()) { t.startHand(); after(room); } }, wait);
     }
   }
@@ -162,7 +163,17 @@ function createGameServer(opts = {}) {
       for (let i = MAX_SEATS - 1; i >= 0; i--) if (t.seats[i] && t.seats[i].bot && !t.seats[i].leaving) { t.leave(i); break; }
       after(room);
     });
-    socket.on('bombNext', () => { if (!isHost()) return; room.table.bombNext = !room.table.bombNext; after(room); });
+    socket.on('bombNext', (d, cb) => {
+      if (!room) return reply(cb, { ok: false });
+      if (!isHost()) return reply(cb, { ok: false, error: 'Only the host can arm a bomb pot.' });
+      const t = room.table, s = t.seats[me.seat];
+      t.bombNext = !t.bombNext;
+      t.emit({ type: 'bombArm', on: t.bombNext, by: s ? s.name : 'Host' });
+      // Nothing in progress? Deal the bomb pot right away (pump starts it).
+      if (t.bombNext && t.canStart()) room.running = true;
+      reply(cb, { ok: true, on: t.bombNext });
+      after(room);
+    });
     socket.on('voteBomb', () => { if (!room) return; room.table.voteBomb(me.seat); after(room); });
     socket.on('act', (d = {}, cb) => {
       if (!room) return;

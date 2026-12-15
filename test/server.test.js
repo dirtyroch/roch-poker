@@ -59,3 +59,45 @@ test('socket game: room, bots, full hands, chat, emotes, reconnect', async () =>
   a.close(); b2.close(); g.close();
   void sawSide;
 });
+
+test('bomb next hand: host only, toggles, announces, deals right away when idle', async () => {
+  const g = createGameServer({ fast: true });
+  await new Promise(r => g.listen(0, r));
+  const url = 'http://localhost:' + g.server.address().port;
+  const a = ioc(url, { transports: ['websocket'] }), b = ioc(url, { transports: ['websocket'] });
+  const emit = (s, ev, d) => new Promise(r => s.emit(ev, d, r));
+  const seen = [];
+  b.on('state', s => { for (const e of s.events || []) seen.push(e); });
+  a.on('state', s => { if (s.me && s.me.legal) a.emit('act', { action: 'fold' }); });
+  b.on('state', s => { if (s.me && s.me.legal) b.emit('act', { action: 'fold' }); });
+  const r1 = await emit(a, 'create', { name: 'Host', token: 'h1' });
+  await emit(b, 'join', { code: r1.code, name: 'Guest', token: 'g1' });
+  const room = g.rooms.get(r1.code);
+  // a guest can't arm it, and is told so
+  const denied = await emit(b, 'bombNext');
+  assert.equal(denied.ok, false); assert.ok(denied.error);
+  assert.equal(room.table.bombNext, false);
+  // host arms, then cancels (toggle)
+  room.running = false;
+  const on = await emit(a, 'bombNext');
+  assert.equal(on.ok, true); assert.equal(on.on, true);
+  // idle table: the bomb pot is dealt immediately and the game starts
+  const t0 = Date.now();
+  while (Date.now() - t0 < 3000 && !(room.table.hand && room.table.hand.bomb)) await new Promise(r => setTimeout(r, 20));
+  assert.ok(room.table.hand && room.table.hand.bomb, 'bomb pot dealt right away');
+  assert.equal(room.table.bombNext, false, 'armed flag is consumed');
+  assert.ok(seen.some(e => e.type === 'bombArm' && e.on), 'everyone is told it was armed');
+  assert.ok(seen.some(e => e.type === 'bomb'), 'bomb event reached players');
+  // arm then cancel mid-game announces both
+  const x = await emit(a, 'bombNext'); const y = await emit(a, 'bombNext');
+  assert.equal(x.on, true); assert.equal(y.on, false);
+  await new Promise(r => setTimeout(r, 100));
+  assert.ok(seen.some(e => e.type === 'bombArm' && !e.on), 'cancel announced');
+  // vote mode still works: two of two votes arm the bomb pot
+  await emit(a, 'settings', { bombMode: 'vote' });
+  room.table.bombVotes.clear();
+  a.emit('voteBomb'); b.emit('voteBomb');
+  await new Promise(r => setTimeout(r, 60));
+  assert.ok(room.table.bombVotes.size >= 1, 'votes are counted');
+  a.close(); b.close(); g.close();
+});

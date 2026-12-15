@@ -28,7 +28,7 @@ const V = { phone: { width: 390, height: 844, deviceScaleFactor: 2, isMobile: tr
       if (style !== 'classic') {
         let guard = 0;
         while (t.hand && !t.hand.done && guard++ < 60) { const i = t.hand.toAct; t.act(i, t.legal(i).canCheck ? 'check' : 'call'); }
-        g.refresh(room); await wait(700);
+        g.refresh(room); await wait(2600);
         await page.screenshot({ path: path.join(OUT, 'v4-' + view + '-' + style + '-showdown.png') });
       }
       console.log('shot', view, style, 'boards', t.hand && t.hand.boards ? t.hand.boards.map(b => b.length).join('/') : '', 'done', t.hand && t.hand.done);

@@ -250,3 +250,5 @@ input,select{font:inherit}
   .pot .chip{width:30px;height:30px}.pot .col{width:30px}
 }
 @media (max-width:759px){ .boards.dbl .board .card{width:30px;height:42px;font-size:14px} .boards.dbl .board .card .s{font-size:14px} .board-lab{font-size:10px} .plo-note{font-size:10px;white-space:normal;text-align:center;max-width:170px} .my-cards .card{width:44px} .my-cards:has(.card:nth-child(4)) .card{width:38px;height:56px;font-size:18px;margin-left:-6px} .my-cards:has(.card:nth-child(4)) .card .s{font-size:18px} .seat .hole.four .card{width:19px;height:27px;margin-left:-12px} .felt{inset:7% 15% 9% 15%} .board .card{width:40px;height:57px;font-size:18px} .callout{font-size:13px;padding:6px 10px} }
+
+@media (max-width:759px){ .callout.dbl{position:relative;left:48px;max-width:232px;font-size:12px;padding:5px 8px} }

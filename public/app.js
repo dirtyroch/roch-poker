@@ -280,7 +280,7 @@
       const real = result.pots.filter(p => !p.returned);
       const lines = result.double ? [0, 1].map(b => { const ps = real.filter(p => p.board === b); const agg = {}; ps.forEach(p => p.winners.forEach(w => (agg[w] = (agg[w] || 0) + (p.pays[w] || 0)))); const ws = Object.keys(agg).map(Number); return '<div>Board ' + (b + 1) + ': ' + ws.map(w => esc(nm(w))).join(' & ') + ' win' + (ws.length > 1 ? '' : 's') + ' ' + fmt(ws.reduce((a, w) => a + agg[w], 0)) + (ps[0] && ps[0].hand ? '<small>' + esc(ps[0].hand) + '</small>' : '') + '</div>'; })
         : real.map((p, k) => '<div>' + (real.length > 1 ? (k ? 'Side pot: ' : 'Main pot: ') : '') + p.winners.map(w => esc(nm(w))).join(' & ') + ' win' + (p.winners.length > 1 ? '' : 's') + ' ' + fmt(p.amount) + (p.hand ? '<small>' + esc(p.hand) + '</small>' : '') + '</div>');
-      co.innerHTML = lines.join(''); co.classList.remove('hidden');
+      co.innerHTML = lines.join(''); co.classList.remove('hidden'); co.classList.toggle('dbl', !!result.double);
     } else co.classList.add('hidden');
     // Bomb vote pill
     const bv = $('#bombVote');

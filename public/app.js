@@ -11,21 +11,26 @@
   document.querySelectorAll('.tagline').forEach(e => (e.textContent = G.TAGLINE));
 
   // ---------- Sound: real recorded card and chip foley (Kenney CC0) ----------
-  const SND = { shuffle: ['shuffle'], deal: ['deal1', 'deal2'], flip: ['flip'], fold: ['fold'], check: ['check'], bet: ['bet1', 'bet2', 'chip'], allin: ['allin'], win: ['win'], tap: ['tap'], boom: ['boom'] };
+  const SND = { shuffle: ['shuffle'], deal: ['deal1', 'deal2'], flick: ['flick'], flip: ['flip'], fold: ['fold'], check: ['check'], bet: ['bet1', 'bet2', 'chip'], allin: ['allin'], win: ['win'], tap: ['tap'], boom: ['boom'] };
+  // Separate sound-effects and music volume, like Roch Island. Master mute = the top-bar speaker. All saved per device.
   let muted = LS.get('mute', false);
+  let sfxOn = LS.get('sfx', true), sfxVol = LS.get('sfxVol', 0.8);
   const cache = {};
-  function play(name, vol = 0.8) {
-    if (muted || !SND[name]) return;
-    const f = SND[name][Math.floor(Math.random() * SND[name].length)];
-    const base = cache[f] || (cache[f] = new Audio('audio/' + f + '.mp3'));
-    const a = base.cloneNode(); a.volume = vol; a.play().catch(() => {});
+  function playFile(path, vol) {
+    if (muted || !sfxOn || sfxVol <= 0) return;
+    const base = cache[path] || (cache[path] = new Audio(path));
+    const a = base.cloneNode(); a.volume = Math.max(0, Math.min(1, vol * sfxVol)); a.play().catch(() => {});
   }
-  function setMute(m) { muted = m; LS.set('mute', m); $('#soundBtn').textContent = m ? '🔇' : '🔊'; musicSync(); }
+  function play(name, vol = 0.8) {
+    if (!SND[name]) return;
+    playFile('audio/' + SND[name][Math.floor(Math.random() * SND[name].length)] + '.mp3', vol);
+  }
+  function setMute(m) { muted = m; LS.set('mute', m); $('#soundBtn').textContent = m ? '🔇' : '🔊'; $('#soundBtn').setAttribute('aria-label', m ? 'Unmute all sound' : 'Mute all sound'); musicSync(); syncAudioUI(); }
 
   // ---------- Music: public-domain ragtime piano loop (see CREDITS.md). On by default, low volume, starts after the first tap ----------
   let musicOn = LS.get('music', true), musicVol = LS.get('musicVol', 0.18), mus = null, gesture = false;
   function musicSync() {
-    const want = musicOn && !muted && gesture && !document.hidden;
+    const want = musicOn && musicVol > 0 && !muted && gesture && !document.hidden;
     if (want && !mus) { mus = new Audio('audio/music/maple-leaf-rag.mp3'); mus.loop = true; mus.preload = 'auto'; }
     if (!mus) return;
     mus.volume = Math.max(0, Math.min(1, musicVol));
@@ -55,7 +60,13 @@
     const PV = { casino: '130px', suits: '80px', eighties: '100px', franklin: '620px' };
     $('#bgSw').querySelectorAll('[data-bg]').forEach(b => { const q = BG.resolve(b.dataset.bg, bgColor); b.style.backgroundColor = q.base; b.style.backgroundImage = q.img; b.style.backgroundSize = PV[b.dataset.bg] || 'auto'; });
     $('#bgColor').value = bgColor;
-    $('#musicOn').checked = !!musicOn; $('#musicVol').value = Math.round(musicVol * 100);
+    syncAudioUI();
+  }
+  function syncAudioUI() {
+    const sw = (id, on) => { const b = $(id); b.classList.toggle('on', !!on); b.setAttribute('aria-checked', on ? 'true' : 'false'); };
+    sw('#swMute', muted); sw('#swSfx', sfxOn); sw('#swMusic', musicOn);
+    $('#sfxVol').value = Math.round(sfxVol * 100); $('#musicVol').value = Math.round(musicVol * 100);
+    $('#sfxPct').textContent = Math.round(sfxVol * 100) + '%'; $('#musicPct').textContent = Math.round(musicVol * 100) + '%';
   }
   document.addEventListener('click', e => {
     const fb = e.target.closest('[data-felt]'); if (fb) { felt = fb.dataset.felt; LS.set('felt', felt); applyView(); }
@@ -66,8 +77,12 @@
   });
   $('#fourColor').onchange = e => { four = e.target.checked; LS.set('four', four); applyView(); };
   $('#bgColor').oninput = e => { bgColor = e.target.value; bg = 'custom'; LS.set('bgColor', bgColor); LS.set('bg', bg); applyView(); };
-  $('#musicOn').onchange = e => { musicOn = e.target.checked; LS.set('music', musicOn); musicSync(); };
-  $('#musicVol').oninput = e => { musicVol = e.target.value / 100; LS.set('musicVol', musicVol); musicSync(); };
+  $('#swMute').onclick = () => setMute(!muted);
+  $('#swSfx').onclick = () => { sfxOn = !sfxOn; LS.set('sfx', sfxOn); syncAudioUI(); if (sfxOn) play('chip', 0.7); };
+  $('#swMusic').onclick = () => { musicOn = !musicOn; LS.set('music', musicOn); musicSync(); syncAudioUI(); };
+  $('#sfxVol').oninput = e => { sfxVol = e.target.value / 100; LS.set('sfxVol', sfxVol); if (sfxVol > 0 && !sfxOn) { sfxOn = true; LS.set('sfx', true); } syncAudioUI(); };
+  $('#sfxVol').onchange = () => play('chip', 0.8);
+  $('#musicVol').oninput = e => { musicVol = e.target.value / 100; LS.set('musicVol', musicVol); if (musicVol > 0 && !musicOn) { musicOn = true; LS.set('music', true); } musicSync(); syncAudioUI(); };
   applyView(); setMute(muted);
 
   // ---------- Cards ----------
@@ -229,7 +244,13 @@
     const shownBoard = $('#board').children.length;
     const hold = !!(deal && deal.bomb && h && deal.num === h.num && Date.now() < deal.boardAt + 500), holdBase = hold ? Math.max(0, (deal.boardAt - Date.now()) / 1000) : 0;
     $('#board').innerHTML = board.map((c, k) => cardHTML(c, (hold || k >= (prev && prev.hand && prev.hand.num === h.num ? (prev.hand.board || []).length : 0) ? 'deal ' : '') + (bestCards.has(c) ? 'win' : (result && !result.byFold ? 'dim' : '')))).join('');
-    $('#board').querySelectorAll('.deal').forEach((el, k) => (el.style.animationDelay = (holdBase + k * 0.12) + 's'));
+    const fresh = $('#board').querySelectorAll('.deal');
+    fresh.forEach((el, k) => (el.style.animationDelay = (holdBase + k * 0.12) + 's'));
+    // One flick per new board card, when it lands (slide-in is 0.35s). Keyed by hand + card index, so re-renders never repeat it.
+    if (h && fresh.length) {
+      const base = board.length - fresh.length;
+      fresh.forEach((el, k) => { const key = h.num + ':' + (base + k); if (boardHeard.has(key)) return; boardHeard.add(key); setTimeout(() => flick(0.6), (holdBase + k * 0.12 + 0.3) * 1000); });
+    }
     void shownBoard;
     // Pot
     const behind = h ? (h.done ? 0 : h.potBehind) : 0;
@@ -371,11 +392,19 @@
     const order = (e.order || []).filter(i => s.seats[i]), n = order.length * 2;
     if (!n || !s.hand || s.hand.num !== e.hand) return null;
     const t0 = e.bomb ? 500 : 0, step = Math.min(120, 1200 / n), total = t0 + (n - 1) * step + FLY_MS, now = Date.now();
-    deal = { num: e.hand, bomb: !!e.bomb, landed: new Set(), until: now + total + 300, boardAt: now + total - 60, order, n, t0, step };
+    deal = { num: e.hand, bomb: !!e.bomb, landed: new Set(), heard: new Set(), until: now + total + 300, boardAt: now + total - 60, order, n, t0, step };
     return deal;
   }
+  // Card sounds: no shuffle. Exactly one short flick as each card lands, synced to the landing.
+  // Big tables deal faster, so flicks get a little quieter and never start closer than 70ms apart.
+  let lastFlick = 0;
+  const boardHeard = new Set();
+  function flick(vol) {
+    const now = Date.now(); if (now - lastFlick < 70) return; lastFlick = now;
+    play('flick', vol);
+  }
   function launchDeal(d) {
-    play('shuffle', 0.6);
+    const flickVol = d.n > 12 ? 0.42 : d.n > 6 ? 0.5 : 0.58;
     for (let idx = 0; idx < d.n; idx++) {
       const seat = d.order[idx % d.order.length], k = Math.floor(idx / d.order.length);
       setTimeout(() => {
@@ -391,8 +420,7 @@
         const a = 'translate(' + (from.x - w / 2) + 'px,' + (from.y - hh / 2) + 'px)', b = 'translate(' + (to.x - w / 2) + 'px,' + (to.y - hh / 2) + 'px)';
         const rot = (Math.random() * 16 - 8).toFixed(1);
         const an = el.animate ? el.animate([{ transform: a + ' rotate(-25deg) scale(.7)', opacity: 1 }, { transform: b + ' rotate(' + rot + 'deg) scale(1)', opacity: 1 }], { duration: FLY_MS, easing: 'cubic-bezier(.25,.7,.3,1)', fill: 'forwards' }) : null;
-        if (idx % (d.step >= 90 ? 1 : 2) === 0) play('deal', 0.45);
-        const done = () => { land(); el.remove(); };
+        const done = () => { if (!d.heard.has(key)) { d.heard.add(key); flick(flickVol); } land(); el.remove(); };
         if (an) an.onfinish = done; else setTimeout(done, FLY_MS);
         setTimeout(() => { if (el.isConnected) done(); }, FLY_MS + 400);
       }, d.t0 + idx * d.step);
@@ -427,7 +455,7 @@
         play({ fold: 'fold', check: 'check', allin: 'allin' }[e.action] || 'bet');
         if (['call', 'bet', 'raise', 'allin'].includes(e.action)) { const b = document.getElementById('bet-' + e.seat); fly(rectOf(seatEl(e.seat) && seatEl(e.seat).querySelector('.ava')), rectOf(b), (s.seats[e.seat] || {}).bet || e.amount); }
       } else if (e.type === 'collect') { for (const k of e.seats) if (before[k]) fly(before[k].r, potR || rectOf($('#potChips')), before[k].amt); play('bet', 0.5); }
-      else if (e.type === 'street') { setTimeout(() => play('flip', 0.7), runout * 700 + (dl && dl.bomb ? Math.max(0, dl.boardAt - Date.now()) : 0)); if (e.runout) runout++; }
+      else if (e.type === 'street') { if (e.runout) runout++; } // board flicks are played by render(), once per card
       else if (e.type === 'result') {
         const pr = rectOf($('#potChips')) || potR;
         setTimeout(() => { e.result.pots.forEach(p => p.winners.forEach(w => fly(pr, rectOf(seatEl(w) && seatEl(w).querySelector('.ava')), p.pays[w]))); play('win'); }, 500 + runout * 700);
@@ -463,7 +491,8 @@
   function nextEmote(seat) {
     const q = emoQ[seat]; if (!q || q.busy || !q.list.length) return;
     q.busy = true;
-    const v = EMO[q.list.shift()], pos = slot(seat, S ? S.mySeat : 0);
+    const id = q.list.shift(), v = EMO[id], pos = slot(seat, S ? S.mySeat : 0);
+    playFile('audio/emotes/' + id + '.mp3', 0.75); // once per emote, when it actually starts (queued ones wait their turn)
     const w = document.createElement('div'); w.className = 'emo-w'; w.dataset.seat = seat; w.style.left = pos.x + '%'; w.style.top = pos.y + '%';
     const d = document.createElement('div'); d.className = 'emote ' + v[1]; d.textContent = v[0]; w.appendChild(d);
     if (v[2]) for (let k = 0; k < 6; k++) { const r = document.createElement('span'); r.className = 'rain'; r.textContent = v[2]; r.style.left = (k * 14 - 30) + 'px'; r.style.top = '-30px'; r.style.animationDelay = (k * 0.12) + 's'; w.appendChild(r); }

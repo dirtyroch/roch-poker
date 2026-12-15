@@ -214,6 +214,16 @@ input,select{font:inherit}
 .bgs button span{position:absolute;left:0;right:0;bottom:0;font-size:10px;font-weight:700;text-shadow:0 1px 2px #000,0 0 4px #000;background:linear-gradient(transparent,#0009);padding:6px 0 2px}
 .colorpick{width:44px;height:30px;padding:0;border:none;background:none}
 .group label.vol{justify-content:space-between}.group label.vol input{flex:1;accent-color:var(--gold)}
+.snd-row{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#1b222c;border:1px solid #ffffff14;border-radius:14px;padding:9px 14px;margin:7px 0;min-height:54px;font-weight:700}
+.snd-row small{display:block;font-weight:500;opacity:.65;font-size:12px}
+.snd-row.snd-col{display:block}.snd-row.snd-col input[type=range]{display:block;width:100%}
+.snd-lab{display:flex;justify-content:space-between;margin-bottom:4px}.snd-lab b{color:var(--gold);font-size:13px}
+.snd-row input[type=range]{width:100%;accent-color:var(--gold);height:28px}
+.switch{width:56px;height:32px;border-radius:99px;background:#4a5361;border:none;position:relative;flex:none;padding:0;transition:background .15s}
+.switch::after{content:'';position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s;box-shadow:0 1px 3px #0006}
+.switch.on{background:#2ecc71}
+.switch.on::after{transform:translateX(24px)}
+#swMute.on{background:#e74c3c}
 .howto p{line-height:1.45;margin:8px 0}
 .rebuy-cta{grid-column:1/-1}
 @media (min-width:760px){

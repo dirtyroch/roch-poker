@@ -16,3 +16,23 @@ All sounds in `public/audio/` are real recorded card and chip foley from **Kenne
 | boom.mp3 | Bomb pot starts | impactPunch_heavy_000 + impactPlate_heavy_002 (both pitched down) + impactMetal_heavy_000 + chips-collide-2 layered (Kenney Impact Sounds / Casino Audio, CC0) |
 
 Music and everything else: see `CREDITS.md`.
+
+## Emote sounds (`public/audio/emotes/`) and the deal flick
+
+All are real recordings released as CC0 or public domain. Each clip was trimmed to 1.5s or less, faded in/out, and loudness-matched (about -19 LUFS, peaks under -1 dB). Nothing is synthesized. Emote sounds follow the Sound effects volume.
+
+| Emote | File | Sound | Source | License |
+|---|---|---|---|---|
+| 👍 thumbs | thumbs.mp3 | finger snap | OpenGameArt "Snap of the fingers sounds", snap_of_the_fingers1.wav, https://opengameart.org/content/snap-of-the-fingers-sounds | CC0 |
+| 😂 laugh | laugh.mp3 | group giggling | AuraVoice, "Group giggling", https://opengameart.org/content/group-giggling | CC0 |
+| 😭 cry | cry.mp3 | crying (a baby crying) | the_yura via Freesound, "Crying newborn baby", https://commons.wikimedia.org/wiki/File:Crying_newborn_baby.ogg | CC0 |
+| 😡 angry | angry.mp3 | exasperated yell | AuraVoice, "Female exasperated yell", https://opengameart.org/content/female-exasperated-yell | CC0 |
+| 😱 shocked | shocked.mp3 | surprised "oooooh" | AuraVoice, "Oooooooooooooo", https://opengameart.org/content/oooooooooooooo | CC0 |
+| 🔥 fire | fire.mp3 | crackling fire | "Fire crackling", https://opengameart.org/content/fire-crackling | CC0 |
+| 🤑 money | money.mp3 | cash register "cha-ching" | "Cash register", https://commons.wikimedia.org/wiki/File:Cash_register.ogg | Public domain (PD-self) |
+| GG | gg.mp3 | cheerful "cheers!" voice | AuraVoice, "Cheers", https://opengameart.org/content/cheers-0 | CC0 |
+| 😎 cool | cool.mp3 | voice saying "trop cool" (French for "so cool") | "Human voice cool", https://opengameart.org/content/human-voice-cool | CC0 |
+| 🤔 think | think.mp3 | voice saying "oh, alright" | AuraVoice, "Oh alright", https://opengameart.org/content/oh-alright | CC0 |
+| 👏 clap | clap.mp3 | people clapping | "Well done" (relicensed CC0 in 2024), https://opengameart.org/content/well-done | CC0 |
+| 🐶 pibble | pibble.mp3 | dog barking | "Dog barking mono", https://opengameart.org/content/dog-barking-mono | CC0 |
+| deal flick | audio/flick.mp3 | short card flick | the existing Kenney CC0 card-place recording (flip.mp3), trimmed to 0.34s | CC0 |

@@ -77,3 +77,56 @@ test('dealing animation flies face-down cards without blocking taps; bomb pot ge
     assert.deepEqual(errors, []);
   } finally { await browser.close(); g.close(); }
 });
+
+test('card sounds: one flick per landed card, no shuffle during the deal, no repeats on re-render; emote sound once per emote; separate volumes', { skip: !have }, async () => {
+  const { g, browser, page, room, t: tb, errors } = await setup();
+  try {
+    await page.evaluate(() => {
+      localStorage.setItem('rp_mute', 'false');
+      window.__plays = [];
+      const orig = HTMLMediaElement.prototype.play;
+      HTMLMediaElement.prototype.play = function () { window.__plays.push({ src: (this.src || '').split('/audio/')[1], vol: this.volume, t: Date.now() }); return Promise.resolve(); };
+      window.__origPlay = orig;
+    });
+    await page.reload({ waitUntil: 'networkidle0' }); await wait(400);
+    await page.evaluateOnNewDocument(() => localStorage.setItem('rp_mute', 'false'));
+    await page.reload({ waitUntil: 'networkidle0' }); await wait(400);
+    await page.evaluate(() => localStorage.setItem('rp_mute', 'false'));
+    await page.evaluate(() => {
+      window.__plays = [];
+      HTMLMediaElement.prototype.play = function () { window.__plays.push({ src: (this.src || '').split('/audio/')[1], vol: this.volume, t: Date.now() }); return Promise.resolve(); };
+      setInterval(() => { const s = window.__rp.state; if (s && s.me && s.me.legal) window.__rp.act(s.me.legal.canCheck ? 'check' : 'fold'); }, 40);
+    });
+    tb.cfg.actionTime = 90;
+    room.running = true; tb.startHand(); g.refresh(room);
+    await wait(2600);
+    g.refresh(room); g.refresh(room); await wait(300); // re-renders must not replay card sounds
+    const plays = await page.evaluate(() => window.__plays);
+    const flicks = plays.filter(p => p.src === 'flick.mp3');
+    const dealt = tb.hand ? Object.keys(tb.hand.ps).length * 2 : 8;
+    const board = tb.hand ? tb.hand.board.length : 0;
+    assert.equal(plays.filter(p => p.src === 'shuffle.mp3').length, 0, 'no shuffle during the deal');
+    assert.equal(plays.filter(p => /^deal[12]\.mp3$/.test(p.src)).length, 0, 'no slide sounds during the deal');
+    const maxCards = tb.handNum * (dealt + 5) + 5; // every hand so far: hole cards + up to 5 board cards
+    assert.ok(flicks.length >= dealt && flicks.length <= maxCards, 'about one flick per card: ' + flicks.length + ' for ' + dealt + ' dealt + ' + board + ' board, hands ' + tb.handNum);
+    // emote sound plays when the emote starts, once each, even queued
+    await page.evaluate(() => { window.__plays = []; window.__rp.onEmote({ seat: 1, id: 'laugh' }); window.__rp.onEmote({ seat: 1, id: 'clap' }); });
+    await wait(300);
+    let e = (await page.evaluate(() => window.__plays)).filter(p => p.src && p.src.startsWith('emotes/')).map(p => p.src);
+    assert.deepEqual(e, ['emotes/laugh.mp3'], 'queued emote waits');
+    await wait(2700);
+    e = (await page.evaluate(() => window.__plays)).filter(p => p.src && p.src.startsWith('emotes/')).map(p => p.src);
+    assert.deepEqual(e, ['emotes/laugh.mp3', 'emotes/clap.mp3'], 'second emote sound plays once, when it starts');
+    // volumes are separate and saved
+    await page.click('#menuBtn');
+    await page.$eval('#sfxVol', el => { el.value = 30; el.dispatchEvent(new Event('input')); });
+    await page.$eval('#musicVol', el => { el.value = 10; el.dispatchEvent(new Event('input')); });
+    const saved = await page.evaluate(() => [localStorage.getItem('rp_sfxVol'), localStorage.getItem('rp_musicVol')]);
+    assert.deepEqual(saved, ['0.3', '0.1']);
+    await page.click('#swSfx');
+    await page.evaluate(() => { window.__plays = []; window.__rp.onEmote({ seat: 2, id: 'fire' }); });
+    await wait(200);
+    assert.equal((await page.evaluate(() => window.__plays)).filter(p => p.src === 'emotes/fire.mp3').length, 0, 'SFX off silences emotes');
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); g.close(); }
+});

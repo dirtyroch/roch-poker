@@ -109,9 +109,12 @@
         <label class="check"><input type="checkbox" id="fourColor"> Four-color deck (easier to read suits)</label>
         <div class="label">Table background</div><div class="bgs" id="bgSw"></div>
         <label class="check">Custom color <input type="color" id="bgColor" value="#2b59c3" class="colorpick"></label>
-        <div class="label">Music</div>
-        <label class="check"><input type="checkbox" id="musicOn"> Ragtime piano music</label>
-        <label class="check vol">Volume <input type="range" id="musicVol" min="0" max="100" step="1"></label>
+        <div class="label">Sound</div>
+        <div class="snd-row"><div>🔇 Mute everything<small>Silences all sound until you turn it off</small></div><button class="switch" id="swMute" role="switch" aria-checked="false" aria-label="Mute everything"></button></div>
+        <div class="snd-row"><div>🔊 Sound effects<small>Cards, chips, emotes</small></div><button class="switch" id="swSfx" role="switch" aria-checked="true" aria-label="Sound effects"></button></div>
+        <div class="snd-row snd-col"><div class="snd-lab"><span>Sound effects volume</span><b id="sfxPct"></b></div><input type="range" id="sfxVol" min="0" max="100" aria-label="Sound effects volume"></div>
+        <div class="snd-row"><div>🎹 Music<small>Ragtime piano in the background</small></div><button class="switch" id="swMusic" role="switch" aria-checked="true" aria-label="Music"></button></div>
+        <div class="snd-row snd-col"><div class="snd-lab"><span>Music volume</span><b id="musicPct"></b></div><input type="range" id="musicVol" min="0" max="100" aria-label="Music volume"></div>
       </div>
       <div class="group">
         <div class="row"><button class="btn" id="editChar">✏️ Character</button><button class="btn" data-open="howto">How to play</button><button class="btn" id="shareBtn">Invite</button></div>

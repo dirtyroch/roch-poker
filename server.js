@@ -143,6 +143,7 @@ function createGameServer(opts = {}) {
       const c = room.table.cfg;
       for (const k of Object.keys(LIMITS)) if (d[k] !== undefined) { const n = Math.round(Number(d[k])); if (Number.isFinite(n)) c[k] = Math.max(LIMITS[k][0], Math.min(LIMITS[k][1], n)); }
       if (['off', 'every', 'vote'].includes(d.bombMode)) c.bombMode = d.bombMode;
+      if (['classic', 'double', 'plo'].includes(d.bombStyle)) c.bombStyle = d.bombStyle;
       if (c.sb >= c.bb) c.sb = Math.max(1, Math.floor(c.bb / 2));
       if (room.table.handNum === 0) for (const s of room.table.seats) if (s) s.stack = c.startStack;
       reply(cb, { ok: true }); after(room);

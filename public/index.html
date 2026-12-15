@@ -55,7 +55,7 @@
         <div class="rail"></div>
         <div class="center">
           <div class="bomb-badge hidden" id="bombBadge">💣 BOMB POT</div>
-          <div class="board" id="board"></div>
+          <div class="boards" id="boards"><div class="board-row"><span class="board-lab hidden" id="boardLab1">Board 1</span><div class="board" id="board"></div></div><div class="board-row hidden" id="board2Row"><span class="board-lab" id="boardLab2">Board 2</span><div class="board board2" id="board2"></div></div><div class="plo-note hidden" id="ploNote">PLO: use exactly 2 of your 4 cards + 3 board cards</div></div>
           <div class="pot" id="pot"><div class="pot-chips" id="potChips"></div><div class="pot-amt" id="potAmt"></div></div>
           <div class="callout hidden" id="callout"></div>
         </div>
@@ -99,6 +99,8 @@
         <label>Bomb pots <select id="setBomb"><option value="off">Off</option><option value="every">Every few hands</option><option value="vote">When players vote</option></select></label>
         <label id="everyRow">Bomb pot every <select id="setEvery"></select> hands</label>
         <label>Bomb pot ante <select id="setAnte"></select></label>
+        <label>Bomb pot style <select id="setBombStyle"><option value="classic">Classic</option><option value="double">Double board</option><option value="plo">4-card double board (PLO)</option></select></label>
+        <p class="fine style-how" id="styleHow"></p>
         <label>Turn timer <select id="setTimer"><option value="15">15s</option><option value="25">25s</option><option value="40">40s</option><option value="60">60s</option></select></label>
         <div class="row"><button class="btn" id="bombNextBtn">💣 Bomb next hand</button></div>
       </div>

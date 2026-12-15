@@ -204,6 +204,7 @@
     connect().emit('join', { code: LS.get('room'), name: LS.get('name'), avatar, token }, r => (r && r.ok ? enter(r) : LS.set('room', null)));
   }
 
+  const styleName = st => st === 'double' ? 'DOUBLE BOARD ' : st === 'plo' ? 'PLO DOUBLE BOARD ' : '';
   // ---------- Table rendering ----------
   const slot = (seat, my) => {
     const k = ((seat - (my < 0 ? 0 : my)) + 10) % 10;
@@ -227,7 +228,7 @@
       const shown = p.cards && p.cards[0] !== '??' && i !== my;
       const cls = ['seat', turn ? 'turn' : '', p.folded ? 'folded' : '', p.sittingOut || !s.connected[i] ? 'out' : '', pos.x > 55 ? 'left' : '', shown ? 'show' : '', winSeats.has(i) ? 'winner' : ''].join(' ');
       let cards = '';
-      if (p.cards && (i !== my || shown)) cards = '<div class="hole">' + p.cards.map((c, k) => cardHTML(c, unland(h, i, k) + (bestCards.has(c) ? 'win' : (result && !result.byFold && shown ? 'dim' : '')))).join('') + '</div>';
+      if (p.cards && (i !== my || shown)) cards = '<div class="hole' + (p.cards.length > 2 ? ' four' : '') + '">' + p.cards.map((c, k) => cardHTML(c, unland(h, i, k) + (bestCards.has(c) ? 'win' : (result && !result.byFold && shown ? 'dim' : '')))).join('') + '</div>';
       const last = p.allIn ? 'allin' : p.last;
       const lastTxt = { allin: 'All-in', fold: 'Fold', check: 'Check', call: 'Call', bet: 'Bet', raise: 'Raise', SB: 'SB', BB: 'BB' }[last] || '';
       const btnPos = s.button === i ? '<div class="dealer" style="left:calc(50% - 10px + ' + (-40 * Math.cos(pos.a + 0.7)).toFixed(1) + 'px);top:' + (17 - 40 * Math.sin(pos.a + 0.7)).toFixed(1) + 'px">D</div>' : '';
@@ -240,28 +241,45 @@
     });
     t.innerHTML = html;
     // Board
-    const board = h ? h.board : [];
-    const shownBoard = $('#board').children.length;
+    const boards = h ? (h.boards && h.boards.length ? h.boards : [h.board]) : [[]];
+    const dbl = boards.length > 1;
     const hold = !!(deal && deal.bomb && h && deal.num === h.num && Date.now() < deal.boardAt + 500), holdBase = hold ? Math.max(0, (deal.boardAt - Date.now()) / 1000) : 0;
-    $('#board').innerHTML = board.map((c, k) => cardHTML(c, (hold || k >= (prev && prev.hand && prev.hand.num === h.num ? (prev.hand.board || []).length : 0) ? 'deal ' : '') + (bestCards.has(c) ? 'win' : (result && !result.byFold ? 'dim' : '')))).join('');
-    const fresh = $('#board').querySelectorAll('.deal');
-    fresh.forEach((el, k) => (el.style.animationDelay = (holdBase + k * 0.12) + 's'));
-    // One flick per new board card, when it lands (slide-in is 0.35s). Keyed by hand + card index, so re-renders never repeat it.
-    if (h && fresh.length) {
-      const base = board.length - fresh.length;
-      fresh.forEach((el, k) => { const key = h.num + ':' + (base + k); if (boardHeard.has(key)) return; boardHeard.add(key); setTimeout(() => flick(0.6), (holdBase + k * 0.12 + 0.3) * 1000); });
-    }
-    void shownBoard;
+    const samePrev = !!(prev && prev.hand && h && prev.hand.num === h.num);
+    const winB = b => new Set(result ? result.pots.filter(p => !p.returned && (!result.double || p.board === b)).flatMap(p => p.best || []) : []);
+    const boardWinSeats = b => new Set(result && result.double ? result.boardWinners[b] : []);
+    $('#board2Row').classList.toggle('hidden', !dbl);
+    $('#boardLab1').classList.toggle('hidden', !dbl);
+    $('#ploNote').classList.toggle('hidden', !(h && h.style === 'plo' && !h.done));
+    $('#boards').classList.toggle('dbl', dbl);
+    let freshAll = [];
+    [0, 1].forEach(b => {
+      const el = b ? $('#board2') : $('#board'); if (b && !dbl) return;
+      const bd = boards[b] || [], wb = winB(b);
+      const prevLen = samePrev ? (((prev.hand.boards && prev.hand.boards[b]) || (b ? [] : prev.hand.board) || []).length) : 0;
+      el.innerHTML = bd.map((c, k) => cardHTML(c, (k >= prevLen ? 'deal ' : '') + (wb.has(c) ? 'win' : (result && !result.byFold ? 'dim' : '')))).join('');
+      const fr = [...el.querySelectorAll('.deal')];
+      // double board: board 2's cards of the same street land right after board 1's
+      fr.forEach((c, k) => { c.style.animationDelay = (holdBase + (k + (b ? fr.length : 0)) * 0.12 + (b && dbl ? 0.0 : 0)) + 's'; c.dataset.b = b; });
+      freshAll = freshAll.concat(fr.map(c => ({ c, b, base: bd.length - fr.length })));
+      if (dbl && result) { const lab = b ? $('#boardLab2') : $('#boardLab1'); const ws = [...boardWinSeats(b)]; lab.textContent = 'Board ' + (b + 1) + (ws.length ? ': ' + ws.map(w => s.seats[w] ? s.seats[w].name : '?').join(' & ') : ''); lab.classList.toggle('won', ws.length > 0); }
+      else if (!result) { (b ? $('#boardLab2') : $('#boardLab1')).textContent = 'Board ' + (b + 1); }
+    });
+    // One flick per new board card, when it lands (slide-in is 0.35s). Keyed by hand + board + card index, so re-renders never repeat it.
+    freshAll.forEach(({ c, b, base }, k) => { const key = h.num + ':' + b + ':' + (base + [...freshAll].filter(x => x.b === b).indexOf({ c, b, base })); void key; });
+    freshAll.forEach(({ c, b }) => { const key = h.num + ':' + b + ':' + c.outerHTML.length + ':' + [...c.parentElement.children].indexOf(c); if (boardHeard.has(key)) return; boardHeard.add(key); const dly = parseFloat(c.style.animationDelay) || 0; setTimeout(() => flick(0.6), (dly + 0.3) * 1000); });
     // Pot
     const behind = h ? (h.done ? 0 : h.potBehind) : 0;
     $('#potChips').innerHTML = CHIPS.stackHTML(behind, { cols: 5, per: 10, max: 40 });
     $('#potAmt').textContent = h && h.pot && !h.done ? 'Pot ' + fmt(h.pot) : '';
     $('#bombBadge').classList.toggle('hidden', !(h && h.bomb && !h.done));
+    $('#bombBadge').textContent = '💣 ' + styleName(h && h.style) + 'BOMB POT';
     // Callout
     const co = $('#callout');
     if (result) {
       const nm = i => (s.seats[i] ? s.seats[i].name : '?');
-      const lines = result.pots.filter(p => !p.returned).map((p, k) => '<div>' + (result.pots.filter(q => !q.returned).length > 1 ? (k ? 'Side pot: ' : 'Main pot: ') : '') + p.winners.map(w => esc(nm(w))).join(' & ') + ' win' + (p.winners.length > 1 ? '' : 's') + ' ' + fmt(p.amount) + (p.hand ? '<small>' + esc(p.hand) + '</small>' : '') + '</div>');
+      const real = result.pots.filter(p => !p.returned);
+      const lines = result.double ? [0, 1].map(b => { const ps = real.filter(p => p.board === b); const agg = {}; ps.forEach(p => p.winners.forEach(w => (agg[w] = (agg[w] || 0) + (p.pays[w] || 0)))); const ws = Object.keys(agg).map(Number); return '<div>Board ' + (b + 1) + ': ' + ws.map(w => esc(nm(w))).join(' & ') + ' win' + (ws.length > 1 ? '' : 's') + ' ' + fmt(ws.reduce((a, w) => a + agg[w], 0)) + (ps[0] && ps[0].hand ? '<small>' + esc(ps[0].hand) + '</small>' : '') + '</div>'; })
+        : real.map((p, k) => '<div>' + (real.length > 1 ? (k ? 'Side pot: ' : 'Main pot: ') : '') + p.winners.map(w => esc(nm(w))).join(' & ') + ' win' + (p.winners.length > 1 ? '' : 's') + ' ' + fmt(p.amount) + (p.hand ? '<small>' + esc(p.hand) + '</small>' : '') + '</div>');
       co.innerHTML = lines.join(''); co.classList.remove('hidden');
     } else co.classList.add('hidden');
     // Bomb vote pill
@@ -273,6 +291,9 @@
     $('#hostBox').classList.toggle('hidden', !s.isHost);
     $('#startBtn').textContent = s.running ? '⏸ Pause after hand' : '▶ Start game';
     $('#bombBanner').classList.toggle('hidden', !s.bombNext);
+    $('#bombBanner').textContent = '💣 ' + styleName(s.cfg.bombStyle) + 'BOMB POT NEXT HAND';
+    const sty = s.cfg.bombStyle || 'classic';
+    $('#styleHow').textContent = { classic: 'Classic: 2 cards each, one board. The best hand wins the pot.', double: 'Double board: 2 cards each, two boards. Each board wins half the pot.', plo: '4-card double board (PLO): 4 cards each, two boards. Use exactly 2 of your 4 cards + 3 board cards. Each board wins half the pot.' }[sty] || '';
     const arm = $('#bombArm'); arm.classList.toggle('hidden', !s.isHost); arm.classList.toggle('on', !!s.bombArmed); arm.classList.add('arm'); arm.textContent = s.bombArmed ? '💣 ON' : '💣';
     const bn = $('#bombNextBtn'); bn.classList.toggle('on', !!s.bombArmed); bn.textContent = s.bombArmed ? '💣 Bomb next hand: ON · tap to cancel' : '💣 Bomb next hand: OFF · tap to arm';
     syncSettings(s);
@@ -346,12 +367,12 @@
   function syncSettings(s) {
     const c = s.cfg;
     $('#setBlinds').value = c.sb + ',' + c.bb; $('#setStack').value = c.startStack; $('#setBomb').value = c.bombMode;
-    $('#setEvery').value = c.bombEvery; $('#setAnte').value = c.bombAnte; $('#setTimer').value = c.actionTime;
+    $('#setEvery').value = c.bombEvery; $('#setBombStyle').value = c.bombStyle || 'classic'; $('#setAnte').value = c.bombAnte; $('#setTimer').value = c.actionTime;
     $('#everyRow').classList.toggle('hidden', c.bombMode !== 'every');
   }
-  ['#setBlinds', '#setStack', '#setBomb', '#setEvery', '#setAnte', '#setTimer'].forEach(id => ($(id).onchange = () => {
+  ['#setBlinds', '#setStack', '#setBomb', '#setEvery', '#setAnte', '#setTimer', '#setBombStyle'].forEach(id => ($(id).onchange = () => {
     const [sb, bb] = $('#setBlinds').value.split(',').map(Number);
-    sock.emit('settings', { sb, bb, startStack: +$('#setStack').value, bombMode: $('#setBomb').value, bombEvery: +$('#setEvery').value, bombAnte: +$('#setAnte').value, actionTime: +$('#setTimer').value });
+    sock.emit('settings', { sb, bb, startStack: +$('#setStack').value, bombMode: $('#setBomb').value, bombEvery: +$('#setEvery').value, bombStyle: $('#setBombStyle').value, bombAnte: +$('#setAnte').value, actionTime: +$('#setTimer').value });
   }));
   $('#startBtn').onclick = () => sock.emit('start');
   $('#addBot').onclick = () => sock.emit('addBot');
@@ -389,9 +410,9 @@
   const unland = (h, seat, k) => (dealing(h) && !deal.landed.has(seat + ':' + k) ? 'unland ' : '');
   const FLY_MS = 340;
   function beginDeal(e, s) {
-    const order = (e.order || []).filter(i => s.seats[i]), n = order.length * 2;
+    const order = (e.order || []).filter(i => s.seats[i]), n = order.length * (e.rounds || 2);
     if (!n || !s.hand || s.hand.num !== e.hand) return null;
-    const t0 = e.bomb ? 500 : 0, step = Math.min(120, 1200 / n), total = t0 + (n - 1) * step + FLY_MS, now = Date.now();
+    const t0 = e.bomb ? 500 : 0, step = Math.min(120, ((e.rounds || 2) > 2 ? 1500 : 1200) / n), total = t0 + (n - 1) * step + FLY_MS, now = Date.now();
     deal = { num: e.hand, bomb: !!e.bomb, landed: new Set(), heard: new Set(), until: now + total + 300, boardAt: now + total - 60, order, n, t0, step };
     return deal;
   }
@@ -430,7 +451,7 @@
     play('boom', 1);
     const sp = $('#bombSplash');
     let sparks = ''; for (let k = 0; k < 14; k++) sparks += '<i style="--a:' + (k * 360 / 14 + Math.random() * 12).toFixed(0) + 'deg;--d:' + (110 + Math.random() * 90).toFixed(0) + 'px">' + (k % 3 ? '💥' : '🔥') + '</i>';
-    sp.innerHTML = '<div class="ring"></div><div class="ring r2"></div>' + sparks + '<div class="boom-txt">💣 BOMB POT!</div><div class="ante-txt">Everyone antes ' + fmt(e.ante) + '</div>';
+    sp.innerHTML = '<div class="ring"></div><div class="ring r2"></div>' + sparks + '<div class="boom-txt">💣 ' + styleName(S && S.hand && S.hand.style) + 'BOMB POT!</div><div class="ante-txt">Everyone antes ' + fmt(e.ante) + '</div>';
     sp.classList.remove('hidden');
     clearTimeout(sp._t); sp._t = setTimeout(() => sp.classList.add('hidden'), 1800);
     const fw = $('#feltWrap'); fw.classList.remove('quake'); void fw.offsetWidth; fw.classList.add('quake'); setTimeout(() => fw.classList.remove('quake'), 600);

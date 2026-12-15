@@ -65,6 +65,16 @@ input,select{font:inherit}
 .felt::after{content:"";position:absolute;inset:7%;border-radius:50%;border:2px solid #ffffff14;pointer-events:none}
 .center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:6px;z-index:2;width:90%}
 .board{display:flex;gap:4px;min-height:58px}
+.boards{display:flex;flex-direction:column;align-items:center;gap:3px}
+.board-row{display:flex;flex-direction:column;align-items:center;gap:2px}
+.board-lab{font-size:11px;font-weight:800;color:#fff;background:#0009;border-radius:8px;padding:2px 6px;white-space:nowrap;}
+.board-lab.won{background:var(--gold);color:#111}
+.boards.dbl .board{min-height:0}
+.boards.dbl .board .card{width:36px;height:50px;font-size:17px}
+.boards.dbl .board .card .s{font-size:16px}
+.plo-note{font-size:11px;font-weight:800;color:#111;background:#ffe08a;border-radius:99px;padding:2px 9px;white-space:nowrap}
+.seat .hole.four .card{margin-left:-14px}
+.my-cards .card + .card + .card{ }
 .pot{display:flex;flex-direction:column;align-items:center;min-height:44px}
 .pot-amt{background:#000a;border-radius:99px;padding:2px 12px;font-weight:800;font-size:15px;color:#fff}
 .pot-amt:empty{display:none}
@@ -239,4 +249,4 @@ input,select{font:inherit}
   .chip{width:22px;height:22px}.col{width:22px}
   .pot .chip{width:30px;height:30px}.pot .col{width:30px}
 }
-@media (max-width:759px){ .felt{inset:7% 15% 9% 15%} .board .card{width:40px;height:57px;font-size:18px} .callout{font-size:13px;padding:6px 10px} }
+@media (max-width:759px){ .boards.dbl .board .card{width:30px;height:42px;font-size:14px} .boards.dbl .board .card .s{font-size:14px} .board-lab{font-size:10px} .plo-note{font-size:10px;white-space:normal;text-align:center;max-width:170px} .my-cards .card{width:44px} .my-cards:has(.card:nth-child(4)) .card{width:38px;height:56px;font-size:18px;margin-left:-6px} .my-cards:has(.card:nth-child(4)) .card .s{font-size:18px} .seat .hole.four .card{width:19px;height:27px;margin-left:-12px} .felt{inset:7% 15% 9% 15%} .board .card{width:40px;height:57px;font-size:18px} .callout{font-size:13px;padding:6px 10px} }

@@ -114,7 +114,7 @@
   // sides and back (long hair, ponytail, curls) still shows. Between the line and y=43 the
   // hair is also limited to the head's width (x 29.5-70.5), so curls can't bulge out beside the hat. Visor and crown are open-topped, so
   // their line sits at the top edge of the band, giving a flat "hat hair" look.
-  const HAT_LINE = { cap: 35.5, fedora: 36, beanie: 36, cowboy: 37.5, top: 34.5, crown: 36, visor: 38.5 };
+  const HAT_LINE = { cap: 35.5, fedora: 36, beanie: 36, cowboy: 37.5, top: 34.5, crown: 36 };
   function hairClip(a, id) {
     const y = HAT_LINE[a.hat];
     if (y == null || !a.hair || a.hair === 'none') return '';

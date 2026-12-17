@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   const G = window.GAME || { GAME_NAME: 'Poker', TAGLINE: '' };
-  const $ = s => document.querySelector(s);
+  const $ = (s, root) => (root || document).querySelector(s);
   const LS = { get: (k, d) => { try { const v = localStorage.getItem('rp_' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem('rp_' + k, JSON.stringify(v)); } catch (e) {} } };
   const fmt = CHIPS.fmt;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -15,11 +15,40 @@
   // Separate sound-effects and music volume, like Roch Island. Master mute = the top-bar speaker. All saved per device.
   let muted = LS.get('mute', false);
   let sfxOn = LS.get('sfx', true), sfxVol = LS.get('sfxVol', 0.8);
-  const cache = {};
+  // Sound effects play through ONE shared Web Audio context from buffers decoded once up front.
+  // (Before, every effect cloned an <audio> element, and each new media element made the Tesla
+  // browser's audio output hiccup, so the music stuttered on every tab tap and on busy deals.)
+  const SFX_FILES = Object.values(SND).flat().map(n => 'audio/' + n + '.mp3');
+  let actx = null, master = null;
+  const buffers = {}, loading = {}, recent = {};
+  function ctx() {
+    if (actx) { if (actx.state === 'suspended') actx.resume().catch(() => {}); return actx; }
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+    try { actx = new AC({ latencyHint: 'playback' }); } catch (e) { actx = new AC(); }
+    master = actx.createGain(); master.connect(actx.destination);
+    return actx;
+  }
+  function loadBuf(path) {
+    if (buffers[path] || loading[path]) return;
+    const c = ctx(); if (!c) return;
+    loading[path] = true;
+    const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), 15000);
+    fetch(path, { signal: ac.signal }).finally(() => clearTimeout(tm)).then(r => r.arrayBuffer()).then(b => c.decodeAudioData(b)).then(buf => { buf.__path = path; buffers[path] = buf; }).catch(() => { loading[path] = false; });
+  }
+  function warmSfx() { if (!ctx()) return; SFX_FILES.forEach(loadBuf); if (!warmSfx.emotes) { warmSfx.emotes = true; setTimeout(() => ['angry', 'clap', 'cool', 'cry', 'fire', 'gg', 'laugh', 'money', 'pibble', 'shocked', 'think', 'thumbs'].forEach(n => loadBuf('audio/emotes/' + n + '.mp3')), 1500); } }
   function playFile(path, vol) {
     if (muted || !sfxOn || sfxVol <= 0) return;
-    const base = cache[path] || (cache[path] = new Audio(path));
-    const a = base.cloneNode(); a.volume = Math.max(0, Math.min(1, vol * sfxVol)); a.play().catch(() => {});
+    const c = ctx();
+    if (!c) return;
+    const buf = buffers[path];
+    if (!buf) { loadBuf(path); return; } // not decoded yet: skip rather than stall the main thread
+    const now = performance.now();
+    if (recent[path] && now - recent[path] < 45) return; // same sound twice in one frame: play it once
+    recent[path] = now;
+    const src = c.createBufferSource(); src.buffer = buf; src.__path = path;
+    const g = c.createGain(); g.gain.value = Math.max(0, Math.min(1, vol * sfxVol));
+    src.connect(g).connect(master); src.start();
+    if (Array.isArray(window.__sfxLog)) window.__sfxLog.push({ src: path.slice(path.indexOf('audio/') + 6), vol: g.gain.value, t: Date.now() }); // test hook
   }
   function play(name, vol = 0.8) {
     if (!SND[name]) return;
@@ -39,6 +68,7 @@
   const firstGesture = () => { if (gesture) return; gesture = true; ['pointerdown', 'keydown', 'touchend'].forEach(ev => document.removeEventListener(ev, firstGesture, true)); musicSync(); };
   ['pointerdown', 'keydown', 'touchend'].forEach(ev => document.addEventListener(ev, firstGesture, true));
   document.addEventListener('visibilitychange', musicSync);
+  warmSfx(); // decode every effect once, up front
 
   // ---------- View options (per player) ----------
   const FELTS = { green: ['#13804a', '#0a4a2b'], blue: ['#1f5fa3', '#0e2c55'], red: ['#9b1f2a', '#560f15'], purple: ['#6a3197', '#351550'], black: ['#34343a', '#111114'], teal: ['#138a83', '#0a4a46'] };
@@ -114,19 +144,41 @@
     }).join('') + '</div>';
   }
   function presets(key, list) { return '<div class="presets">' + list.map(c => '<button class="sw ' + (avatar[key] === c ? 'on' : '') + '" data-ck="' + key + '" data-c="' + c + '" style="background:' + c + '"></button>').join('') + '</div>'; }
-  function drawTab() {
-    $('#crTabs').innerHTML = TABS.map(([k, l]) => '<button class="' + (k === tab ? 'on' : '') + '" data-tab="' + k + '">' + l + '</button>').join('');
-    let h = '';
-    if (tab === 'skin') h = '<div class="wheel-wrap" id="wheelSkin"></div><div class="section-title">Presets</div>' + presets('skin', AV.SKIN);
-    else if (tab === 'hair') h = optionGrid('hair') + '<div class="section-title">Hair color</div>' + presets('hairColor', AV.HAIR) + '<div class="wheel-wrap" id="wheelHair"></div>';
-    else if (tab === 'hat') h = optionGrid('hat') + '<div class="section-title">Hat color</div>' + presets('hatColor', AV.COLORS);
-    else if (tab === 'shirt') h = optionGrid('shirt') + '<div class="section-title">Outfit color</div>' + presets('shirtColor', AV.COLORS) + '<div class="wheel-wrap" id="wheelShirt"></div>';
-    else h = optionGrid(tab);
-    $('#crBody').innerHTML = h;
-    if (tab === 'skin') makeWheel($('#wheelSkin'), 'skin');
-    if (tab === 'hair') makeWheel($('#wheelHair'), 'hairColor');
-    if (tab === 'shirt') makeWheel($('#wheelShirt'), 'shirtColor');
+  // One cached panel per tab. Switching tabs only swaps which panel is shown (no innerHTML rebuild),
+  // and panels are rebuilt only when the avatar changes (item taps), so tab taps stay cheap.
+  const panels = {};
+  let panelsFor = null;
+  $('#crTabs').innerHTML = TABS.map(([k, l]) => '<button data-tab="' + k + '">' + l + '</button>').join('');
+  function buildPanel(t) {
+    const p = document.createElement('div');
+    p.className = 'cr-panel'; p.dataset.panel = t;
+    if (t === 'skin') p.innerHTML = '<div class="wheel-wrap" id="wheelSkin"></div><div class="section-title">Presets</div>' + presets('skin', AV.SKIN);
+    else if (t === 'hair') p.innerHTML = optionGrid('hair') + '<div class="section-title">Hair color</div>' + presets('hairColor', AV.HAIR) + '<div class="wheel-wrap" id="wheelHair"></div>';
+    else if (t === 'hat') p.innerHTML = optionGrid('hat') + '<div class="section-title">Hat color</div>' + presets('hatColor', AV.COLORS);
+    else if (t === 'shirt') p.innerHTML = optionGrid('shirt') + '<div class="section-title">Outfit color</div>' + presets('shirtColor', AV.COLORS) + '<div class="wheel-wrap" id="wheelShirt"></div>';
+    else p.innerHTML = optionGrid(t);
+    if (t === 'skin') makeWheel($('#wheelSkin', p), 'skin');
+    if (t === 'hair') makeWheel($('#wheelHair', p), 'hairColor');
+    if (t === 'shirt') makeWheel($('#wheelShirt', p), 'shirtColor');
+    return p;
   }
+  function drawTab() {
+    $('#crTabs').querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+    const body = $('#crBody'), sig = JSON.stringify(avatar);
+    if (sig !== panelsFor) { for (const k in panels) delete panels[k]; body.textContent = ''; panelsFor = sig; }
+    let p = panels[tab];
+    if (!p) { p = panels[tab] = buildPanel(tab); body.appendChild(p); }
+    for (const k in panels) panels[k].hidden = k !== tab;
+    // Pre-build the other panels one at a time while idle, so the first tap on each tab is cheap too.
+    if (!drawTab.idle && TABS.some(([k]) => !panels[k])) { drawTab.idle = true; idle(() => { drawTab.idle = false; prebuildNext(); }); }
+  }
+  function prebuildNext() {
+    if (JSON.stringify(avatar) !== panelsFor) return;
+    const k = (TABS.find(([k]) => !panels[k]) || [])[0]; if (!k) return;
+    const q = panels[k] = buildPanel(k); q.hidden = true; $('#crBody').appendChild(q);
+    if (TABS.some(([k]) => !panels[k])) idle(prebuildNext);
+  }
+  const idle = window.requestIdleCallback ? f => window.requestIdleCallback(f, { timeout: 400 }) : f => setTimeout(f, 60);
   $('#crTabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) { tab = b.dataset.tab; drawTab(); play('tap', 0.4); } };
   $('#crBody').onclick = e => {
     const o = e.target.closest('[data-k]'); if (o) { avatar[o.dataset.k] = o.dataset.v; if (o.dataset.k === 'body' && o.dataset.v === 'f' && ['short', 'buzz'].includes(avatar.hair)) avatar.hair = 'long'; saveAvatar(); drawTab(); }
@@ -145,19 +197,24 @@
     const f = n => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); };
     return '#' + [f(5), f(3), f(1)].map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join('');
   }
+  let wheelPixels = null;
   function makeWheel(el, key) {
     el.innerHTML = '<div class="section-title">Color wheel</div><div class="wheel"><canvas width="440" height="440"></canvas><div class="knob"></div></div><input type="range" class="bright" min="10" max="100" aria-label="Brightness">';
     const cv = el.querySelector('canvas'), ctx = cv.getContext('2d'), knob = el.querySelector('.knob'), br = el.querySelector('.bright');
     const R = 220;
-    const img = ctx.createImageData(440, 440);
-    for (let y = 0; y < 440; y++) for (let x = 0; x < 440; x++) {
-      const dx = x - R, dy = y - R, d = Math.hypot(dx, dy) / R;
-      if (d > 1) continue;
-      const hex = hsvToHex((Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360, d, 1);
-      const n = parseInt(hex.slice(1), 16), i = (y * 440 + x) * 4;
-      img.data[i] = n >> 16; img.data[i + 1] = (n >> 8) & 255; img.data[i + 2] = n & 255; img.data[i + 3] = 255;
+    // The wheel pixels never change: compute them once and reuse (was ~170-290 ms of main-thread work per tab open).
+    if (!wheelPixels) {
+      const img = ctx.createImageData(440, 440);
+      for (let y = 0; y < 440; y++) for (let x = 0; x < 440; x++) {
+        const dx = x - R, dy = y - R, d = Math.hypot(dx, dy) / R;
+        if (d > 1) continue;
+        const hex = hsvToHex((Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360, d, 1);
+        const n = parseInt(hex.slice(1), 16), i = (y * 440 + x) * 4;
+        img.data[i] = n >> 16; img.data[i + 1] = (n >> 8) & 255; img.data[i + 2] = n & 255; img.data[i + 3] = 255;
+      }
+      wheelPixels = img;
     }
-    ctx.putImageData(img, 0, 0);
+    ctx.putImageData(wheelPixels, 0, 0);
     let hsv = hexToHsv(avatar[key]);
     br.value = Math.round(hsv.v * 100);
     const place = () => { const a = hsv.h * Math.PI / 180; knob.style.left = (110 + Math.cos(a) * hsv.s * 110) + 'px'; knob.style.top = (110 + Math.sin(a) * hsv.s * 110) + 'px'; knob.style.background = avatar[key]; br.style.accentColor = hsvToHex(hsv.h, hsv.s, 1); };

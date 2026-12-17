@@ -84,9 +84,8 @@ test('card sounds: one flick per landed card, no shuffle during the deal, no rep
     await page.evaluate(() => {
       localStorage.setItem('rp_mute', 'false');
       window.__plays = [];
-      const orig = HTMLMediaElement.prototype.play;
-      HTMLMediaElement.prototype.play = function () { window.__plays.push({ src: (this.src || '').split('/audio/')[1], vol: this.volume, t: Date.now() }); return Promise.resolve(); };
-      window.__origPlay = orig;
+      // Sound effects play as pre-decoded Web Audio buffers (music is still the <audio> element); the app logs each one to window.__sfxLog.
+      window.__sfxLog = []; Object.defineProperty(window, "__plays", { get: () => window.__sfxLog, set: v => { window.__sfxLog = v; }, configurable: true });
     });
     await page.reload({ waitUntil: 'networkidle0' }); await wait(400);
     await page.evaluateOnNewDocument(() => localStorage.setItem('rp_mute', 'false'));
@@ -94,7 +93,7 @@ test('card sounds: one flick per landed card, no shuffle during the deal, no rep
     await page.evaluate(() => localStorage.setItem('rp_mute', 'false'));
     await page.evaluate(() => {
       window.__plays = [];
-      HTMLMediaElement.prototype.play = function () { window.__plays.push({ src: (this.src || '').split('/audio/')[1], vol: this.volume, t: Date.now() }); return Promise.resolve(); };
+      window.__sfxLog = []; Object.defineProperty(window, "__plays", { get: () => window.__sfxLog, set: v => { window.__sfxLog = v; }, configurable: true });
       setInterval(() => { const s = window.__rp.state; if (s && s.me && s.me.legal) window.__rp.act(s.me.legal.canCheck ? 'check' : 'fold'); }, 40);
     });
     tb.cfg.actionTime = 90;

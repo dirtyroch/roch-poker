@@ -153,6 +153,9 @@ input,select{font:inherit}
 .actions .wide{grid-column:1/-1}
 .wait{grid-column:1/-1;text-align:center;opacity:.75;padding:12px}
 .raise{display:flex;flex-direction:column;gap:8px}
+.actions .btn{min-width:0;max-width:100%}
+.actions,.raise,#raisePanel,.dock{max-width:100%}
+html,body{overflow-x:hidden}
 .quick{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .quick .btn{padding:9px 4px;font-size:14px}
 .slider-row{display:flex;gap:8px;align-items:center}
@@ -244,7 +247,7 @@ input,select{font:inherit}
   .seat .hole .card{width:28px;height:40px;font-size:13px}
   .board .card{width:56px;height:80px;font-size:26px}.board .card .s{font-size:24px}
   .dock{flex-direction:row;align-items:center;justify-content:center;gap:24px;min-height:110px}
-  .actions{width:420px}.raise{width:460px}
+  .actions{width:420px}#raisePanel{width:460px}
   .seat .nm{font-size:13px;max-width:100px}.seat .st{font-size:15px}
   .chip{width:22px;height:22px}.col{width:22px}
   .pot .chip{width:30px;height:30px}.pot .col{width:30px}

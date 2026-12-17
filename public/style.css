@@ -278,7 +278,7 @@ html,body{overflow-x:hidden}
   .hr{width:auto;top:calc(max(6px,env(safe-area-inset-top)) + 40px);left:max(6px,env(safe-area-inset-left))}
   .hr-toggle{width:auto;padding:3px 8px;font-size:11px;border-radius:99px}
   .hr-long{display:none}.hr-short{display:inline}
-  .hr.open{width:206px}
+  .hr.open{width:max-content;max-width:calc(100vw - 12px)}
   .hr.open .hr-long{display:inline}.hr.open .hr-short{display:none}
   .hr.open .hr-toggle{width:100%;border-radius:10px}
 }

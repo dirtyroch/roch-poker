@@ -48,6 +48,24 @@
       <button class="pill hidden" id="bombArm" aria-label="Arm a bomb pot for the next hand">💣</button>
       <button class="icon" id="soundBtn" aria-label="Sound">🔊</button>
     </header>
+    <aside class="hr" id="handRank" aria-label="Hand rankings">
+      <button class="hr-toggle" id="hrToggle" aria-expanded="false" aria-controls="hrBody"><span class="hr-ico">♠</span> <span class="hr-long">Hand Rankings</span><span class="hr-short">Hands</span> <span class="hr-chev" aria-hidden="true">▾</span></button>
+      <div class="hr-body" id="hrBody">
+    <ol class="hr-list">
+      <li><span class="hr-n">1</span><span class="hr-name">Royal Flush</span><span class="hr-ex"><i class="mc">A<b>♠</b></i><i class="mc">K<b>♠</b></i><i class="mc">Q<b>♠</b></i><i class="mc">J<b>♠</b></i><i class="mc">10<b>♠</b></i></span></li>
+      <li><span class="hr-n">2</span><span class="hr-name">Straight Flush</span><span class="hr-ex"><i class="mc red">9<b>♥</b></i><i class="mc red">8<b>♥</b></i><i class="mc red">7<b>♥</b></i><i class="mc red">6<b>♥</b></i><i class="mc red">5<b>♥</b></i></span></li>
+      <li><span class="hr-n">3</span><span class="hr-name">Four of a Kind</span><span class="hr-ex"><i class="mc">K<b>♠</b></i><i class="mc red">K<b>♥</b></i><i class="mc red">K<b>♦</b></i><i class="mc">K<b>♣</b></i><i class="mc">3<b>♠</b></i></span></li>
+      <li><span class="hr-n">4</span><span class="hr-name">Full House</span><span class="hr-ex"><i class="mc">Q<b>♠</b></i><i class="mc red">Q<b>♥</b></i><i class="mc red">Q<b>♦</b></i><i class="mc">8<b>♣</b></i><i class="mc">8<b>♠</b></i></span></li>
+      <li><span class="hr-n">5</span><span class="hr-name">Flush</span><span class="hr-ex"><i class="mc red">A<b>♦</b></i><i class="mc red">J<b>♦</b></i><i class="mc red">8<b>♦</b></i><i class="mc red">4<b>♦</b></i><i class="mc red">2<b>♦</b></i></span></li>
+      <li><span class="hr-n">6</span><span class="hr-name">Straight</span><span class="hr-ex"><i class="mc">10<b>♠</b></i><i class="mc red">9<b>♥</b></i><i class="mc red">8<b>♦</b></i><i class="mc">7<b>♣</b></i><i class="mc">6<b>♠</b></i></span></li>
+      <li><span class="hr-n">7</span><span class="hr-name">Three of a Kind</span><span class="hr-ex"><i class="mc">7<b>♠</b></i><i class="mc red">7<b>♥</b></i><i class="mc red">7<b>♦</b></i><i class="mc">K<b>♣</b></i><i class="mc">2<b>♠</b></i></span></li>
+      <li><span class="hr-n">8</span><span class="hr-name">Two Pair</span><span class="hr-ex"><i class="mc">A<b>♠</b></i><i class="mc red">A<b>♥</b></i><i class="mc red">9<b>♦</b></i><i class="mc">9<b>♣</b></i><i class="mc">4<b>♠</b></i></span></li>
+      <li><span class="hr-n">9</span><span class="hr-name">One Pair</span><span class="hr-ex"><i class="mc">J<b>♠</b></i><i class="mc red">J<b>♥</b></i><i class="mc red">A<b>♦</b></i><i class="mc">8<b>♣</b></i><i class="mc">3<b>♠</b></i></span></li>
+      <li><span class="hr-n">10</span><span class="hr-name">High Card</span><span class="hr-ex"><i class="mc">A<b>♠</b></i><i class="mc red">K<b>♥</b></i><i class="mc red">9<b>♦</b></i><i class="mc">6<b>♣</b></i><i class="mc">2<b>♠</b></i></span></li>
+    </ol>
+        <p class="hr-note">PLO / Bomb Pot: same rankings — must use exactly 2 hole + 3 board cards (double board splits pot).</p>
+      </div>
+    </aside>
     <div class="felt-wrap" id="feltWrap">
       <div class="bomb-banner hidden" id="bombBanner">💣 BOMB POT NEXT HAND</div>
       <div class="bomb-splash hidden" id="bombSplash"></div>

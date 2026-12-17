@@ -255,3 +255,48 @@ html,body{overflow-x:hidden}
 @media (max-width:759px){ .boards.dbl .board .card{width:30px;height:42px;font-size:14px} .boards.dbl .board .card .s{font-size:14px} .board-lab{font-size:10px} .plo-note{font-size:10px;white-space:normal;text-align:center;max-width:170px} .my-cards .card{width:44px} .my-cards:has(.card:nth-child(4)) .card{width:38px;height:56px;font-size:18px;margin-left:-6px} .my-cards:has(.card:nth-child(4)) .card .s{font-size:18px} .seat .hole.four .card{width:19px;height:27px;margin-left:-12px} .felt{inset:7% 15% 9% 15%} .board .card{width:40px;height:57px;font-size:18px} .callout{font-size:13px;padding:6px 10px} }
 
 @media (max-width:759px){ .callout.dbl{position:relative;left:48px;max-width:232px;font-size:12px;padding:5px 8px} }
+
+/* Hand rankings reference (top-left, under the menu / table code) */
+.hr{position:absolute;left:max(8px,env(safe-area-inset-left));top:calc(max(6px,env(safe-area-inset-top)) + 42px);z-index:6;width:206px;max-width:calc(100vw - 16px);font-size:12px;color:#f5f7fa}
+.hr-toggle{display:flex;align-items:center;gap:6px;width:100%;padding:5px 10px;border-radius:10px;background:linear-gradient(#1d232d,#12161d);border:1px solid #f4c43066;color:var(--gold);font-weight:800;font-size:12px;letter-spacing:.3px;box-shadow:0 3px 10px #0008;cursor:pointer;text-align:left}
+.hr-ico{color:#fff}
+.hr-chev{margin-left:auto;transition:transform .15s}
+.hr.open .hr-chev{transform:rotate(180deg)}
+.hr-short{display:none}
+.hr-body{display:none;margin-top:4px;padding:6px 8px 7px;border-radius:12px;background:linear-gradient(#14181ff2,#0b0f14f2);border:1px solid #f4c43055;box-shadow:0 6px 18px #000a}
+.hr.open .hr-body{display:block}
+.hr-list{list-style:none;margin:0;padding:0}
+.hr-list li{display:flex;align-items:center;gap:5px;padding:2px 0;border-bottom:1px solid #ffffff0d}
+.hr-n{flex:0 0 13px;text-align:right;color:#ffffff80;font-size:10px;font-weight:700}
+.hr-name{flex:1;white-space:nowrap;font-weight:600}
+.hr-ex{display:flex;gap:2px}
+.mc{display:inline-flex;align-items:center;justify-content:center;gap:0;min-width:17px;height:19px;padding:0 1px;border-radius:3px;background:#fbfbf7;color:#15181d;font-style:normal;font-weight:800;font-size:9.5px;line-height:1;box-shadow:0 1px 2px #0008}
+.mc b{font-size:9px;font-weight:700}
+.mc.red{color:#d0202f}
+.hr-note{margin:6px 0 0;font-size:10.5px;line-height:1.35;color:#f4c430;opacity:.95}
+@media (max-width:759px){
+  .hr{width:auto;top:calc(max(6px,env(safe-area-inset-top)) + 40px);left:max(6px,env(safe-area-inset-left))}
+  .hr-toggle{width:auto;padding:3px 8px;font-size:11px;border-radius:99px}
+  .hr-long{display:none}.hr-short{display:inline}
+  .hr.open{width:206px}
+  .hr.open .hr-long{display:inline}.hr.open .hr-short{display:none}
+  .hr.open .hr-toggle{width:100%;border-radius:10px}
+}
+/* Wide screens: two columns of five so the panel stays in the open corner above the upper-left seat */
+@media (min-width:760px){
+  .hr{width:max-content;top:calc(max(6px,env(safe-area-inset-top)) + 47px)}
+  .hr-toggle{padding:2px 9px;font-size:11px}
+  .hr-body{padding:3px 6px 4px;margin-top:3px;flex-direction:column;align-items:stretch}
+  .hr.open .hr-body{display:flex}
+  .hr-list{display:grid;grid-auto-flow:column;grid-template-rows:repeat(5,auto);grid-template-columns:max-content max-content;column-gap:8px}
+  .hr-list li{gap:3px;padding:0;line-height:1}
+  .hr-n{flex-basis:10px;font-size:8.5px}
+  .hr-name{font-size:9.5px;flex:0 0 auto}
+  .hr-ex{gap:2px;margin-left:auto}
+  .mc{background:none;box-shadow:none;min-width:0;height:13px;padding:0;font-size:9px;color:#fff}
+  .mc b{font-size:8.5px}
+  .mc.red{color:#ff6b76}
+  .hr-note{margin-top:3px;font-size:9.5px;line-height:1.25;width:0;min-width:100%}
+}
+/* Narrower wide screens (e.g. Tesla, small laptops): shrink slightly so the panel clears the upper-left seat */
+@media (min-width:760px) and (max-width:1239px){ .hr{transform:scale(.84);transform-origin:top left} }

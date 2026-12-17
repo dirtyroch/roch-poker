@@ -439,6 +439,14 @@
   $('#bombArm').onclick = armBomb;
   $('#bombVote').onclick = () => sock.emit('voteBomb');
   $('#rebuyMenu').onclick = () => sock.emit('rebuy');
+  // Hand rankings panel: open by default on wide screens (desktop / Tesla), collapsed to a "Hands" pill on phones.
+  {
+    const hr = $('#handRank'), btn = $('#hrToggle'), mq = matchMedia('(min-width: 760px)');
+    const setOpen = on => { hr.classList.toggle('open', on); btn.setAttribute('aria-expanded', on ? 'true' : 'false'); };
+    setOpen(mq.matches);
+    btn.onclick = () => { setOpen(!hr.classList.contains('open')); play('tap'); };
+    mq.addEventListener('change', e => setOpen(e.matches));
+  }
   $('#menuBtn').onclick = () => $('#menu').classList.remove('hidden');
   $('#soundBtn').onclick = () => setMute(!muted);
   $('#leaveBtn').onclick = () => { sock.emit('leave'); LS.set('room', null); S = null; history.replaceState(null, '', location.pathname); $('#menu').classList.add('hidden'); $('#table').classList.add('hidden'); $('#home').classList.remove('hidden'); };

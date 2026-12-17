@@ -49,7 +49,7 @@
       case 'buzz': return '<path d="M31 38 C32 24 42 20 50 20 C60 20 68 25 69 38 C62 30 38 30 31 38Z" fill="' + h + '" opacity=".85"/>';
       case 'curly': return '<g fill="' + h + '">' + [[32, 34], [37, 25], [45, 20], [54, 20], [62, 24], [68, 33], [41, 29], [57, 28], [50, 26]].map(p => '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="7"/>').join('') + '</g>';
       case 'long': return '<path d="M28 44 C27 22 42 16 50 17 C60 17 73 23 72 44 C68 32 60 27 47 30 C38 32 31 38 28 44Z" fill="' + h + '"/>';
-      case 'bun': return (a.hat && a.hat !== 'none' ? '' : '<circle cx="50" cy="14" r="8" fill="' + h + '"/>') + '<path d="M30 40 C30 22 44 18 50 18 C58 18 70 22 70 40 C64 30 36 30 30 40Z" fill="' + h + '"/>';
+      case 'bun': return '<circle cx="50" cy="14" r="8" fill="' + h + '"/>' + '<path d="M30 40 C30 22 44 18 50 18 C58 18 70 22 70 40 C64 30 36 30 30 40Z" fill="' + h + '"/>';
       case 'pony': return '<path d="M30 40 C30 22 44 18 50 18 C58 18 70 22 70 40 C64 30 36 30 30 40Z" fill="' + h + '"/>';
       default: return '';
     }
@@ -109,37 +109,27 @@
     return '';
   }
 
-  // Hat fit: every hat is anchored on the forehead and scaled about that anchor so its crown
-  // clears the top of whichever hair is worn (big hair like Curly gets a bigger, higher hat;
-  // Bald/Buzz get the hat sitting lower and closer to the skull). The dealer visor stays on the forehead.
-  const HAIR_TOP = { none: 21, buzz: 20, pony: 18, short: 17.8, long: 16.9, curly: 13, bun: 18 };
-  const HAT_FIT = {
-    cap: { top: 20.5, anchor: 34, clear: 3.5, wide: 0.35 },
-    fedora: { top: 13, anchor: 33, clear: 3, wide: 0.3 },
-    beanie: { top: 12, anchor: 34, clear: 3, wide: 0.3 },
-    cowboy: { top: 11.5, anchor: 34, clear: 3, wide: 0.25 },
-    crown: { top: 10, anchor: 32, clear: 3, wide: 0.3 },
-    top: { top: 4, anchor: 33, clear: 2, wide: 0.2 },
-  };
-  function fitHat(a) {
-    const h = hat(a); if (!h) return '';
-    const f = HAT_FIT[a.hat]; if (!f) return h;
-    const hairTop = HAIR_TOP[a.hair] == null ? 18 : HAIR_TOP[a.hair];
-    const want = hairTop - f.clear;
-    let sy = (f.anchor - want) / (f.anchor - f.top);
-    sy = Math.max(0.9, Math.min(1.75, sy));
-    const sx = 1 + (sy - 1) * f.wide + (a.hair === 'curly' ? 0.06 : 0);
-    // Lower-volume hair: let the hat settle down onto the skull a touch.
-    const dy = hairTop >= 20 ? 1.2 : 0;
-    const r = n => Math.round(n * 1000) / 1000;
-    return '<g class="hatfit" transform="translate(50 ' + r(f.anchor + dy) + ') scale(' + r(sx) + ' ' + r(sy) + ') translate(-50 ' + (-f.anchor) + ')">' + h + '</g>';
+  // Hats keep their natural size. When a hat is worn, the hair is clipped to below the hat's
+  // brim/band line, so no hair can show above or outside the hat. Hair below that line at the
+  // sides and back (long hair, ponytail, curls) still shows. Between the line and y=43 the
+  // hair is also limited to the head's width (x 29.5-70.5), so curls can't bulge out beside the hat. Visor and crown are open-topped, so
+  // their line sits at the top edge of the band, giving a flat "hat hair" look.
+  const HAT_LINE = { cap: 35.5, fedora: 36, beanie: 36, cowboy: 37.5, top: 34.5, crown: 36, visor: 38.5 };
+  function hairClip(a, id) {
+    const y = HAT_LINE[a.hat];
+    if (y == null || !a.hair || a.hair === 'none') return '';
+    return '<clipPath id="' + id + 'h"><rect x="29.5" y="' + y + '" width="41" height="' + (43 - y) + '"/><rect x="-20" y="43" width="140" height="80"/></clipPath>';
+  }
+  function hairLayer(a, id, html) {
+    if (!html) return '';
+    return HAT_LINE[a.hat] != null ? '<g clip-path="url(#' + id + 'h)">' + html + '</g>' : html;
   }
 
   function svg(a, size, bg) {
     a = Object.assign({}, DEF, a || {});
     const id = 'c' + Math.random().toString(36).slice(2, 8);
-    return '<svg class="avatar" viewBox="0 0 100 100" width="' + (size || 64) + '" height="' + (size || 64) + '" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="' + id + '"><circle cx="50" cy="50" r="50"/></clipPath></defs>' +
-      '<g clip-path="url(#' + id + ')"><rect width="100" height="100" fill="' + (bg || '#2d3e50') + '"/>' + hairBack(a) + body(a) + face(a) + hairFront(a) + glasses(a) + fitHat(a) + '</g></svg>';
+    return '<svg class="avatar" viewBox="0 0 100 100" width="' + (size || 64) + '" height="' + (size || 64) + '" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="' + id + '"><circle cx="50" cy="50" r="50"/></clipPath>' + hairClip(a, id) + '</defs>' +
+      '<g clip-path="url(#' + id + ')"><rect width="100" height="100" fill="' + (bg || '#2d3e50') + '"/>' + hairLayer(a, id, hairBack(a)) + body(a) + face(a) + hairLayer(a, id, hairFront(a)) + glasses(a) + hat(a) + '</g></svg>';
   }
 
   function random() {

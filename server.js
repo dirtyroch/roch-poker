@@ -132,6 +132,21 @@ function createGameServer(opts = {}) {
       r.host = token;
       attach(r, token, cleanName(d.name), cleanAvatar(d.avatar), cb);
     });
+    socket.on('quickSolo', (d = {}, cb) => {
+      const token = typeof d.token === 'string' && d.token.length <= 64 ? d.token : crypto.randomUUID();
+      const r = makeRoom({});
+      r.host = token;
+      const botCount = Math.max(1, Math.min(9, Number(d.bots) || 3));
+      attach(r, token, cleanName(d.name), cleanAvatar(d.avatar), cb);
+      const t = r.table;
+      for (let k = 0; k < botCount; k++) {
+        const seat = t.firstEmptySeat();
+        if (seat < 0) break;
+        t.sit(seat, { id: 'bot' + seat + Date.now() + k, name: BOT_NAMES[k] || ('Bot ' + (k + 1)), bot: true, avatar: botAvatar(seat) });
+      }
+      r.running = true;
+      after(r);
+    });
     socket.on('join', (d = {}, cb) => {
       const r = rooms.get(String(d.code || '').toUpperCase().trim());
       if (!r) return reply(cb, { ok: false, error: 'No table with that code.' });
@@ -183,6 +198,14 @@ function createGameServer(opts = {}) {
       if (r.ok) after(room);
     });
     socket.on('rebuy', () => { if (room && room.table.rebuy(me.seat)) after(room); });
+    socket.on('newSession', (d, cb) => {
+      if (!isHost()) return reply(cb, { ok: false, error: 'Only the host can start a new session.' });
+      room.table.resetSession();
+      room.feed.push('🔄 New session started — stacks reset');
+      room.running = true;
+      reply(cb, { ok: true });
+      after(room);
+    });
     socket.on('sitBack', () => { if (!room) return; const s = room.table.seats[me.seat]; if (s) { s.sittingOut = false; s.timeouts = 0; } after(room); });
     socket.on('avatar', a => { if (!room) return; const s = room.table.seats[me.seat]; const av = cleanAvatar(a); if (s && av) { s.avatar = av; after(room); } });
     socket.on('chat', text => {

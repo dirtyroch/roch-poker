@@ -12,7 +12,7 @@ All sounds in `public/audio/` are real recorded card and chip foley from **Kenne
 | bet1/bet2/chip.mp3 | Bet, call, raise | chips-stack-1, chips-stack-3, chip-lay-1 |
 | allin.mp3 | All-in, bomb pot | chips-handle-1 + chips-collide-1 |
 | win.mp3 | Pot pushed to the winner | chips-collide-1 + chips-handle-3 + chips-stack-1 |
-| tap.mp3 | Your turn / UI tap | click_002 |
+| tap.mp3 | Your turn / UI tap (soft casino chip clink, zero pop/plop) | chip-lay-1 (trimmed & softened) |
 | boom.mp3 | Bomb pot starts | impactPunch_heavy_000 + impactPlate_heavy_002 (both pitched down) + impactMetal_heavy_000 + chips-collide-2 layered (Kenney Impact Sounds / Casino Audio, CC0) |
 
 Music and everything else: see `CREDITS.md`.

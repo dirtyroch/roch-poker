@@ -6,7 +6,8 @@
   const fmt = CHIPS.fmt;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  document.title = G.GAME_NAME + ' · ' + G.TAGLINE;
+  const BASE_TITLE = G.GAME_NAME + " — Free Texas Hold'em Poker with Friends | Roch Games";
+  document.title = BASE_TITLE;
   document.querySelectorAll('.game-name').forEach(e => (e.textContent = G.GAME_NAME));
   document.querySelectorAll('.tagline').forEach(e => (e.textContent = G.TAGLINE));
 
@@ -252,9 +253,11 @@
     if (!res || !res.ok) { $('#homeErr').textContent = (res && res.error) || 'Could not connect.'; return; }
     LS.set('room', res.code);
     history.replaceState(null, '', '?code=' + res.code);
+    document.title = 'Table ' + res.code + ' · ' + G.GAME_NAME + ' | Roch Games';
     $('#home').classList.add('hidden'); $('#table').classList.remove('hidden');
   }
   $('#create').onclick = () => { const n = needName(); if (!n) return; play('tap'); connect().emit('create', { name: n, avatar, token }, enter); };
+  $('#quickSolo').onclick = () => { const n = needName(); if (!n) return; play('tap'); connect().emit('quickSolo', { name: n, avatar, token, bots: 3 }, enter); };
   $('#join').onclick = () => { const n = needName(); if (!n) return; const c = $('#code').value.trim().toUpperCase(); if (c.length !== 4) { $('#homeErr').textContent = 'Enter the 4-letter table code.'; return; } play('tap'); connect().emit('join', { code: c, name: n, avatar, token }, enter); };
   // Rejoin after a refresh.
   if (LS.get('room', null) && LS.get('name', '') && (!qs.get('code') || qs.get('code').toUpperCase() === LS.get('room'))) {
@@ -273,7 +276,7 @@
   function render(s) {
     const my = s.mySeat, h = s.hand, t = $('#seats');
     $('#roomCode').textContent = s.code;
-    $('#blinds').textContent = 'Blinds ' + fmt(s.cfg.sb) + '/' + fmt(s.cfg.bb) + (s.cfg.bombMode === 'every' ? ' · 💣 every ' + s.cfg.bombEvery : s.cfg.bombMode === 'vote' ? ' · 💣 vote' : '');
+    $('#blinds').textContent = (innerWidth < 460 ? '' : 'Blinds ') + fmt(s.cfg.sb) + '/' + fmt(s.cfg.bb) + (s.cfg.bombMode === 'every' ? ' · 💣 every ' + s.cfg.bombEvery : s.cfg.bombMode === 'vote' ? ' · 💣 vote' : '');
     const result = h && h.done ? h.result : null;
     const winSeats = new Set(result ? result.pots.filter(p => !p.returned).flatMap(p => p.winners) : []);
     const bestCards = new Set(result ? result.pots.flatMap(p => p.best || []) : []);
@@ -362,7 +365,10 @@
     const me = s.seats[s.mySeat], h = s.hand, L = s.me && s.me.legal;
     const inHand = h && me && me.inHand && !h.done;
     $('#myCards').innerHTML = me && me.inHand && me.cards ? me.cards.map((c, k) => cardHTML(c, unland(h, s.mySeat, k) + (h.done && h.result && new Set(h.result.pots.flatMap(p => p.best || [])).has(c) ? 'win' : ''))).join('') : '';
-    $('#myLabel').textContent = me && me.inHand && !me.folded && s.me ? s.me.label : (me && me.folded && inHand ? 'Folded' : '');
+    const lbl = me && me.inHand && !me.folded && s.me ? s.me.label : (me && me.folded && inHand ? 'Folded' : '');
+    const ml = $('#myLabel');
+    ml.textContent = lbl ? (lbl === 'Folded' ? 'Folded' : '♠ ' + lbl) : '';
+    ml.classList.toggle('strong', !!(lbl && lbl !== 'Folded' && !/High$|Use exactly/.test(lbl)));
     const A = $('#actions');
     if (!raiseOpen || !L) $('#raisePanel').classList.add('hidden'), A.classList.remove('hidden'), (raiseOpen = false);
     if (L) {
@@ -449,13 +455,26 @@
   }
   $('#menuBtn').onclick = () => $('#menu').classList.remove('hidden');
   $('#soundBtn').onclick = () => setMute(!muted);
-  $('#leaveBtn').onclick = () => { sock.emit('leave'); LS.set('room', null); S = null; history.replaceState(null, '', location.pathname); $('#menu').classList.add('hidden'); $('#table').classList.add('hidden'); $('#home').classList.remove('hidden'); };
+  $('#leaveBtn').onclick = () => { sock.emit('leave'); LS.set('room', null); S = null; document.title = BASE_TITLE; history.replaceState(null, '', location.pathname); $('#menu').classList.add('hidden'); $('#table').classList.add('hidden'); $('#home').classList.remove('hidden'); };
+  function copyFallback(text) {
+    try {
+      const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+      toast('<b>🔗</b> Invite link copied (' + S.code + ')');
+    } catch (e) { toast('<b>Table code:</b> ' + S.code); }
+  }
   function share() {
+    if (!S) return;
     const url = location.origin + location.pathname + '?code=' + S.code;
-    if (navigator.share) navigator.share({ title: G.GAME_NAME, text: 'Join my ' + G.GAME_NAME + ' table: ' + S.code, url }).catch(() => {});
-    else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast('Invite link copied'));
+    play('tap');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(() => toast('<b>🔗</b> Invite link copied (' + S.code + ')')).catch(() => copyFallback(url));
+    } else copyFallback(url);
   }
   $('#shareBtn').onclick = share;
+  $('#inviteTop').onclick = share;
+  $('#roomCopyBtn').onclick = share;
+  $('#shareStatsInviteBtn').onclick = share;
 
   // ---------- State + animations ----------
   function rectOf(el) { if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
@@ -544,7 +563,23 @@
       else if (e.type === 'street') { if (e.runout) runout++; } // board flicks are played by render(), once per card
       else if (e.type === 'result') {
         const pr = rectOf($('#potChips')) || potR;
-        setTimeout(() => { e.result.pots.forEach(p => p.winners.forEach(w => fly(pr, rectOf(seatEl(w) && seatEl(w).querySelector('.ava')), p.pays[w]))); play('win'); }, 500 + runout * 700);
+        setTimeout(() => {
+          const totals = {};
+          e.result.pots.forEach(p => {
+            p.winners.forEach(w => {
+              fly(pr, rectOf(seatEl(w) && seatEl(w).querySelector('.ava')), p.pays[w]);
+              if (!p.returned) totals[w] = (totals[w] || 0) + (p.pays[w] || 0);
+            });
+          });
+          Object.entries(totals).forEach(([w, amt]) => {
+            const pos = rectOf(seatEl(Number(w)) && seatEl(Number(w)).querySelector('.ava'));
+            if (!pos || !amt) return;
+            const b = document.createElement('div'); b.className = 'pot-win-pop'; b.textContent = '+' + fmt(amt);
+            b.style.left = pos.x + 'px'; b.style.top = (pos.y - 10) + 'px';
+            document.body.appendChild(b); setTimeout(() => b.remove(), 1850);
+          });
+          play('win');
+        }, 500 + runout * 700);
       } else if (e.type === 'rebuy') { if (e.seat === s.mySeat) toast('Free chips added. Good luck!'); play('bet'); }
     }
     if (s.hand && !s.hand.done && s.hand.toAct === s.mySeat && !(prevS && prevS.hand && prevS.hand.toAct === s.mySeat && prevS.hand.num === s.hand.num && prevS.hand.street === s.hand.street)) { play('tap', 0.6); if (navigator.vibrate) navigator.vibrate(60); }
@@ -598,5 +633,143 @@
   $('#chatFab').onclick = () => { $('#chat').classList.toggle('hidden'); unread = 0; $('#unread').classList.add('hidden'); if (!$('#chat').classList.contains('hidden')) $('#chatInput').focus(); };
   $('#chatClose').onclick = () => $('#chat').classList.add('hidden');
   $('#chatForm').onsubmit = e => { e.preventDefault(); const v = $('#chatInput').value.trim(); if (v) sock.emit('chat', v); $('#chatInput').value = ''; };
-  window.__rp = { get state() { return S; }, onEmote, openRaise, act };
+
+  // ---------- How to Play tabs & Escape key ----------
+  document.querySelectorAll('[data-htab]').forEach(btn => {
+    btn.onclick = () => {
+      play('tap');
+      const tab = btn.dataset.htab;
+      document.querySelectorAll('[data-htab]').forEach(b => { b.classList.toggle('on', b.dataset.htab === tab); b.setAttribute('aria-selected', b.dataset.htab === tab ? 'true' : 'false'); });
+      $('#howtoRules').classList.toggle('hidden', tab !== 'rules');
+      $('#howtoRanks').classList.toggle('hidden', tab !== 'ranks');
+    };
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') document.querySelectorAll('.modal:not(.hidden)').forEach(m => m.classList.add('hidden'));
+  });
+
+  // ---------- Session Scorecard, Superlatives & Winner Card PNG ----------
+  function computeSuperlatives(s) {
+    const seated = s.seats.map((p, i) => p ? Object.assign({ seat: i }, p) : null).filter(Boolean);
+    const ranked = seated.slice().sort((a, b) => b.stack - a.stack || (b.stats ? b.stats.won : 0) - (a.stats ? a.stats.won : 0));
+    const awards = [];
+    if (ranked.length) {
+      const shark = seated.slice().sort((a, b) => ((b.stats && b.stats.netProfit) || 0) - ((a.stats && a.stats.netProfit) || 0) || b.stack - a.stack)[0];
+      const np = shark.stats ? shark.stats.netProfit : 0;
+      awards.push({ icon: '🦈', title: 'Shark of the Table', who: shark.name, val: (np >= 0 ? '+' : '') + fmt(np) + ' net · ' + fmt(shark.stack) + ' chips' });
+    }
+    const sess = s.session || {};
+    if (sess.biggestPot && sess.biggestPot.amount > 0) {
+      awards.push({ icon: '💰', title: 'Biggest Pot', who: sess.biggestPot.winner, val: fmt(sess.biggestPot.amount) + ' chips (Hand #' + sess.biggestPot.handNum + ')' });
+    } else {
+      awards.push({ icon: '💰', title: 'Biggest Pot', who: '—', val: 'Play a hand to claim' });
+    }
+    const allInLeader = seated.slice().sort((a, b) => ((b.stats && b.stats.allIns) || 0) - ((a.stats && a.stats.allIns) || 0))[0];
+    if (allInLeader && allInLeader.stats && allInLeader.stats.allIns > 0) {
+      awards.push({ icon: '🔥', title: 'Most All-Ins', who: allInLeader.name, val: allInLeader.stats.allIns + ' shove' + (allInLeader.stats.allIns === 1 ? '' : 's') });
+    } else {
+      awards.push({ icon: '🔥', title: 'Most All-Ins', who: '—', val: 'No all-ins yet' });
+    }
+    const riverLeader = seated.slice().sort((a, b) => ((b.stats && b.stats.riverWins) || 0) - ((a.stats && a.stats.riverWins) || 0))[0];
+    if (riverLeader && riverLeader.stats && riverLeader.stats.riverWins > 0) {
+      awards.push({ icon: '🌊', title: 'River Rat', who: riverLeader.name, val: riverLeader.stats.riverWins + ' river showdown win' + (riverLeader.stats.riverWins === 1 ? '' : 's') });
+    } else if (sess.bestHand && sess.bestHand.label) {
+      awards.push({ icon: '🏆', title: 'Best Hand', who: sess.bestHand.winner, val: sess.bestHand.label });
+    } else {
+      awards.push({ icon: '🌊', title: 'River Rat', who: '—', val: 'Win a river showdown' });
+    }
+    return { ranked, awards, handsPlayed: sess.handsPlayed || 0 };
+  }
+
+  function openStats() {
+    if (!S) return;
+    play('tap');
+    const { ranked, awards, handsPlayed } = computeSuperlatives(S);
+    $('#statsMeta').textContent = 'Table ' + S.code + ' · Blinds ' + fmt(S.cfg.sb) + '/' + fmt(S.cfg.bb) + ' · ' + handsPlayed + ' hand' + (handsPlayed === 1 ? '' : 's') + ' played';
+    $('#supGrid').innerHTML = awards.map(a => '<div class="sup-card"><span class="sup-title">' + a.icon + ' ' + esc(a.title) + '</span><span class="sup-who">' + esc(a.who) + '</span><span class="sup-val">' + esc(a.val) + '</span></div>').join('');
+    $('#standingsList').innerHTML = ranked.map((p, idx) => {
+      const st = p.stats || { handsWon: 0, netProfit: 0 };
+      const net = st.netProfit || 0;
+      return '<div class="st-row' + (idx === 0 ? ' top1' : '') + '"><span class="st-rank">' + (idx === 0 ? '👑' : '#' + (idx + 1)) + '</span>' +
+        '<div class="st-name">' + esc(p.name) + (p.bot ? ' 🤖' : '') + '<small>' + (st.handsWon || 0) + ' hand' + ((st.handsWon || 0) === 1 ? '' : 's') + ' won' + (st.bestHandLabel ? ' · Best: ' + esc(st.bestHandLabel) : '') + '</small></div>' +
+        '<div class="st-stack">' + fmt(p.stack) + '<span class="st-net ' + (net >= 0 ? 'pos' : 'neg') + '">' + (net >= 0 ? '+' : '') + fmt(net) + '</span></div></div>';
+    }).join('');
+    $('#newSessionBtn').classList.toggle('hidden', !S.isHost);
+    $('#menu').classList.add('hidden');
+    $('#statsModal').classList.remove('hidden');
+  }
+
+  function downloadScorecardPNG() {
+    if (!S) return;
+    play('tap');
+    const { ranked, awards, handsPlayed } = computeSuperlatives(S);
+    const cv = document.createElement('canvas'); cv.width = 1200; cv.height = 630;
+    const g = cv.getContext('2d');
+    const bg = g.createRadialGradient(380, 220, 40, 600, 315, 760);
+    bg.addColorStop(0, '#145c38'); bg.addColorStop(0.6, '#0a3320'); bg.addColorStop(1, '#04120b');
+    g.fillStyle = bg; g.fillRect(0, 0, 1200, 630);
+    g.strokeStyle = 'rgba(244,196,48,0.55)'; g.lineWidth = 3;
+    g.strokeRect(24, 24, 1152, 582);
+    g.fillStyle = '#f4c430'; g.font = '800 20px system-ui, sans-serif';
+    g.fillText("♠ ROCH GAMES · SESSION SCORECARD", 56, 72);
+    g.fillStyle = '#ffffff'; g.font = '900 54px system-ui, sans-serif';
+    g.fillText("ROCH 'EM", 56, 134);
+    g.fillStyle = '#cde4d6'; g.font = '600 22px system-ui, sans-serif';
+    g.fillText('Table ' + S.code + '  ·  Blinds ' + fmt(S.cfg.sb) + '/' + fmt(S.cfg.bb) + '  ·  ' + handsPlayed + ' Hands Played', 56, 172);
+    // Standings (left)
+    g.fillStyle = '#f4c430'; g.font = '800 18px system-ui, sans-serif';
+    g.fillText('CHIP LEADERS', 56, 224);
+    ranked.slice(0, 6).forEach((p, idx) => {
+      const y = 246 + idx * 52;
+      g.fillStyle = idx === 0 ? 'rgba(244,196,48,0.18)' : 'rgba(0,0,0,0.34)';
+      g.fillRect(56, y, 560, 44);
+      g.fillStyle = '#f4c430'; g.font = '800 20px system-ui, sans-serif';
+      g.fillText(idx === 0 ? '#1' : '#' + (idx + 1), 72, y + 29);
+      g.fillStyle = '#ffffff'; g.font = '700 21px system-ui, sans-serif';
+      g.fillText((p.name + (p.bot ? ' (Bot)' : '')).slice(0, 22), 120, y + 29);
+      g.fillStyle = '#f4c430'; g.textAlign = 'right'; g.font = '800 21px system-ui, sans-serif';
+      g.fillText(fmt(p.stack) + ' chips', 600, y + 29);
+      g.textAlign = 'left';
+    });
+    // Superlatives (right)
+    g.fillStyle = '#f4c430'; g.font = '800 18px system-ui, sans-serif';
+    g.fillText('TABLE AWARDS', 656, 224);
+    awards.slice(0, 4).forEach((a, idx) => {
+      const y = 246 + idx * 78;
+      g.fillStyle = 'rgba(0,0,0,0.36)'; g.fillRect(656, y, 488, 66);
+      g.strokeStyle = 'rgba(244,196,48,0.35)'; g.lineWidth = 1.5; g.strokeRect(656, y, 488, 66);
+      g.fillStyle = '#f4c430'; g.font = '800 14px system-ui, sans-serif';
+      g.fillText(a.title.toUpperCase(), 674, y + 22);
+      g.fillStyle = '#ffffff'; g.font = '800 22px system-ui, sans-serif';
+      g.fillText(String(a.who).slice(0, 24), 674, y + 48);
+      g.fillStyle = '#cde4d6'; g.textAlign = 'right'; g.font = '600 15px system-ui, sans-serif';
+      g.fillText(String(a.val).slice(0, 26), 1128, y + 46);
+      g.textAlign = 'left';
+    });
+    // Footer
+    g.fillStyle = '#f4c430'; g.font = '800 20px system-ui, sans-serif';
+    g.fillText("Roch 'Em · rochgames.com", 56, 586);
+    g.fillStyle = '#a8c7b8'; g.textAlign = 'right'; g.font = '600 18px system-ui, sans-serif';
+    g.fillText("Free No-Limit Texas Hold'em + Bomb Pots", 1144, 586);
+    const a = document.createElement('a');
+    a.download = 'roch-em-scorecard-' + S.code + '.png';
+    a.href = cv.toDataURL('image/png');
+    a.click();
+    toast('<b>📸</b> Winner Scorecard PNG saved!');
+  }
+
+  $('#statsBtn').onclick = openStats;
+  $('#statsMenuBtn').onclick = openStats;
+  $('#saveScorecardBtn').onclick = downloadScorecardPNG;
+  const triggerNewSession = () => {
+    if (!S || !S.isHost) return;
+    play('tap');
+    sock.emit('newSession', null, r => {
+      if (r && r.ok) { $('#statsModal').classList.add('hidden'); $('#menu').classList.add('hidden'); toast('<b>🔄</b> New session started — stacks reset!'); }
+    });
+  };
+  $('#newSessionBtn').onclick = triggerNewSession;
+  $('#newSessionMenuBtn').onclick = triggerNewSession;
+
+  window.__rp = { get state() { return S; }, onEmote, openRaise, act, openStats, computeSuperlatives };
 })();

@@ -3,9 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="theme-color" content="#0b2a1c">
-<title>Poker</title>
-<link rel="icon" href="favicon.svg">
+<meta name="theme-color" content="#082417">
+<title>Roch 'Em — Free Texas Hold'em Poker with Friends | Roch Games</title>
+<meta name="description" content="Play free No-Limit Texas Hold'em poker and Bomb Pots with 2–10 friends or smart bots. No accounts, instant room codes, works on phone, desktop, and Tesla.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Roch Games">
+<meta property="og:title" content="Roch 'Em — Free Texas Hold'em Poker with Friends | Roch Games">
+<meta property="og:description" content="Play free No-Limit Texas Hold'em poker and Bomb Pots with 2–10 friends or smart bots. No accounts required — play-money chips only.">
+<meta property="og:image" content="og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Roch 'Em — Free Texas Hold'em Poker with Friends | Roch Games">
+<meta name="twitter:description" content="Free No-Limit Texas Hold'em + Bomb Pots for 2–10 players or instant solo vs bots. No accounts needed.">
+<meta name="twitter:image" content="og-card.png">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="stylesheet" href="style.css">
 <script src="config.js"></script>
 <script src="bg.js"></script>
@@ -15,15 +27,26 @@
   <!-- Home -->
   <section id="home" class="screen">
     <div class="home-card">
-      <div class="logo"><span class="logo-chip"></span><h1 class="game-name"></h1></div>
-      <p class="tagline"></p>
-      <button id="avatarBtn" class="avatar-big" aria-label="Customize your character"></button>
-      <button id="customize" class="link">✏️ Customize character</button>
-      <input id="name" maxlength="16" placeholder="Your name" autocomplete="nickname">
+      <div class="brand-pill">♠ ROCH GAMES · FREE PLAY MONEY</div>
+      <div class="logo">
+        <img src="favicon.svg" alt="Roch 'Em casino rooster emblem" class="logo-emblem" width="48" height="48">
+        <h1 class="game-name">Roch 'Em</h1>
+      </div>
+      <p class="tagline">No-Limit Hold'em + Bomb Pots</p>
+      <div class="profile-row">
+        <button id="avatarBtn" class="avatar-big" aria-label="Customize your character"></button>
+        <div class="profile-fields">
+          <input id="name" maxlength="16" placeholder="Your name" autocomplete="nickname" aria-label="Your name">
+          <button id="customize" class="link small-link">✏️ Customize character</button>
+        </div>
+      </div>
       <button id="create" class="btn primary big">Create Table</button>
-      <div class="join-row"><input id="code" maxlength="4" placeholder="CODE" autocapitalize="characters"><button id="join" class="btn big">Join</button></div>
-      <p class="fine">Play money only. Free chips, nothing to buy, no cash-out.</p>
-      <button class="link" data-open="howto">How to play</button>
+      <button id="quickSolo" class="btn gold-outline big">🤖 Play Solo vs 3 Bots</button>
+      <div class="join-row"><input id="code" maxlength="4" placeholder="CODE" autocapitalize="characters" aria-label="Room code"><button id="join" class="btn big">Join</button></div>
+      <div class="home-foot">
+        <button class="link" data-open="howto">📖 How to Play &amp; Hand Rankings</button>
+        <p class="fine">2–10 players · No accounts · Play money only, free chips, no cash-out.</p>
+      </div>
       <p id="homeErr" class="err"></p>
     </div>
   </section>
@@ -42,27 +65,30 @@
   <section id="table" class="screen hidden">
     <header class="topbar">
       <button class="icon" id="menuBtn" aria-label="Menu">☰</button>
-      <div class="room">Table <b id="roomCode"></b></div>
+      <button class="room" id="roomCopyBtn" title="Tap to copy invite link">Table <b id="roomCode"></b></button>
       <div id="blinds" class="blinds"></div>
       <button class="pill hidden" id="bombVote">💣 Vote</button>
       <button class="pill hidden" id="bombArm" aria-label="Arm a bomb pot for the next hand">💣</button>
+      <button class="icon" id="inviteTop" aria-label="Share invite link" title="Share invite link">🔗</button>
+      <button class="icon" id="statsBtn" aria-label="Table stats and scorecard" title="Table stats &amp; scorecard">🏆</button>
+      <button class="icon" id="howtoTop" data-open="howto" aria-label="How to play and hand rankings" title="How to Play &amp; Hand Rankings">❓</button>
       <button class="icon" id="soundBtn" aria-label="Sound">🔊</button>
     </header>
     <aside class="hr" id="handRank" aria-label="Hand rankings">
       <button class="hr-toggle" id="hrToggle" aria-expanded="false" aria-controls="hrBody"><span class="hr-ico">♠</span> <span class="hr-long">Hand Rankings</span><span class="hr-short">Hands</span> <span class="hr-chev" aria-hidden="true">▾</span></button>
       <div class="hr-body" id="hrBody">
-    <ol class="hr-list">
-      <li><span class="hr-n">1</span><span class="hr-name">Royal Flush</span><span class="hr-ex"><i class="mc">A<b>♠</b></i><i class="mc">K<b>♠</b></i><i class="mc">Q<b>♠</b></i><i class="mc">J<b>♠</b></i><i class="mc">10<b>♠</b></i></span></li>
-      <li><span class="hr-n">2</span><span class="hr-name">Straight Flush</span><span class="hr-ex"><i class="mc red">9<b>♥</b></i><i class="mc red">8<b>♥</b></i><i class="mc red">7<b>♥</b></i><i class="mc red">6<b>♥</b></i><i class="mc red">5<b>♥</b></i></span></li>
-      <li><span class="hr-n">3</span><span class="hr-name">Four of a Kind</span><span class="hr-ex"><i class="mc">K<b>♠</b></i><i class="mc red">K<b>♥</b></i><i class="mc red">K<b>♦</b></i><i class="mc">K<b>♣</b></i><i class="mc">3<b>♠</b></i></span></li>
-      <li><span class="hr-n">4</span><span class="hr-name">Full House</span><span class="hr-ex"><i class="mc">Q<b>♠</b></i><i class="mc red">Q<b>♥</b></i><i class="mc red">Q<b>♦</b></i><i class="mc">8<b>♣</b></i><i class="mc">8<b>♠</b></i></span></li>
-      <li><span class="hr-n">5</span><span class="hr-name">Flush</span><span class="hr-ex"><i class="mc red">A<b>♦</b></i><i class="mc red">J<b>♦</b></i><i class="mc red">8<b>♦</b></i><i class="mc red">4<b>♦</b></i><i class="mc red">2<b>♦</b></i></span></li>
-      <li><span class="hr-n">6</span><span class="hr-name">Straight</span><span class="hr-ex"><i class="mc">10<b>♠</b></i><i class="mc red">9<b>♥</b></i><i class="mc red">8<b>♦</b></i><i class="mc">7<b>♣</b></i><i class="mc">6<b>♠</b></i></span></li>
-      <li><span class="hr-n">7</span><span class="hr-name">Three of a Kind</span><span class="hr-ex"><i class="mc">7<b>♠</b></i><i class="mc red">7<b>♥</b></i><i class="mc red">7<b>♦</b></i><i class="mc">K<b>♣</b></i><i class="mc">2<b>♠</b></i></span></li>
-      <li><span class="hr-n">8</span><span class="hr-name">Two Pair</span><span class="hr-ex"><i class="mc">A<b>♠</b></i><i class="mc red">A<b>♥</b></i><i class="mc red">9<b>♦</b></i><i class="mc">9<b>♣</b></i><i class="mc">4<b>♠</b></i></span></li>
-      <li><span class="hr-n">9</span><span class="hr-name">One Pair</span><span class="hr-ex"><i class="mc">J<b>♠</b></i><i class="mc red">J<b>♥</b></i><i class="mc red">A<b>♦</b></i><i class="mc">8<b>♣</b></i><i class="mc">3<b>♠</b></i></span></li>
-      <li><span class="hr-n">10</span><span class="hr-name">High Card</span><span class="hr-ex"><i class="mc">A<b>♠</b></i><i class="mc red">K<b>♥</b></i><i class="mc red">9<b>♦</b></i><i class="mc">6<b>♣</b></i><i class="mc">2<b>♠</b></i></span></li>
-    </ol>
+        <ol class="hr-list">
+          <li><span class="hr-n">1</span><span class="hr-name">Royal Flush</span><span class="hr-ex"><i class="mc">A<b>♠</b></i><i class="mc">K<b>♠</b></i><i class="mc">Q<b>♠</b></i><i class="mc">J<b>♠</b></i><i class="mc">10<b>♠</b></i></span></li>
+          <li><span class="hr-n">2</span><span class="hr-name">Straight Flush</span><span class="hr-ex"><i class="mc red">9<b>♥</b></i><i class="mc red">8<b>♥</b></i><i class="mc red">7<b>♥</b></i><i class="mc red">6<b>♥</b></i><i class="mc red">5<b>♥</b></i></span></li>
+          <li><span class="hr-n">3</span><span class="hr-name">Four of a Kind</span><span class="hr-ex"><i class="mc">K<b>♠</b></i><i class="mc red">K<b>♥</b></i><i class="mc red">K<b>♦</b></i><i class="mc">K<b>♣</b></i><i class="mc">3<b>♠</b></i></span></li>
+          <li><span class="hr-n">4</span><span class="hr-name">Full House</span><span class="hr-ex"><i class="mc">Q<b>♠</b></i><i class="mc red">Q<b>♥</b></i><i class="mc red">Q<b>♦</b></i><i class="mc">8<b>♣</b></i><i class="mc">8<b>♠</b></i></span></li>
+          <li><span class="hr-n">5</span><span class="hr-name">Flush</span><span class="hr-ex"><i class="mc red">A<b>♦</b></i><i class="mc red">J<b>♦</b></i><i class="mc red">8<b>♦</b></i><i class="mc red">4<b>♦</b></i><i class="mc red">2<b>♦</b></i></span></li>
+          <li><span class="hr-n">6</span><span class="hr-name">Straight</span><span class="hr-ex"><i class="mc">10<b>♠</b></i><i class="mc red">9<b>♥</b></i><i class="mc red">8<b>♦</b></i><i class="mc">7<b>♣</b></i><i class="mc">6<b>♠</b></i></span></li>
+          <li><span class="hr-n">7</span><span class="hr-name">Three of a Kind</span><span class="hr-ex"><i class="mc">7<b>♠</b></i><i class="mc red">7<b>♥</b></i><i class="mc red">7<b>♦</b></i><i class="mc">K<b>♣</b></i><i class="mc">2<b>♠</b></i></span></li>
+          <li><span class="hr-n">8</span><span class="hr-name">Two Pair</span><span class="hr-ex"><i class="mc">A<b>♠</b></i><i class="mc red">A<b>♥</b></i><i class="mc red">9<b>♦</b></i><i class="mc">9<b>♣</b></i><i class="mc">4<b>♠</b></i></span></li>
+          <li><span class="hr-n">9</span><span class="hr-name">One Pair</span><span class="hr-ex"><i class="mc">J<b>♠</b></i><i class="mc red">J<b>♥</b></i><i class="mc red">A<b>♦</b></i><i class="mc">8<b>♣</b></i><i class="mc">3<b>♠</b></i></span></li>
+          <li><span class="hr-n">10</span><span class="hr-name">High Card</span><span class="hr-ex"><i class="mc">A<b>♠</b></i><i class="mc red">K<b>♥</b></i><i class="mc red">9<b>♦</b></i><i class="mc">6<b>♣</b></i><i class="mc">2<b>♠</b></i></span></li>
+        </ol>
         <p class="hr-note">PLO / Bomb Pot: same rankings — must use exactly 2 hole + 3 board cards (double board splits pot).</p>
       </div>
     </aside>
@@ -94,11 +120,11 @@
         <div class="raise-row"><button class="btn" id="raiseCancel">Back</button><button class="btn primary" id="raiseGo"></button></div>
       </div>
     </footer>
-    <button class="fab chat-fab" id="chatFab">💬<span class="badge hidden" id="unread"></span></button>
-    <button class="fab emote-fab" id="emoteFab">😀</button>
+    <button class="fab chat-fab" id="chatFab" aria-label="Open table chat">💬<span class="badge hidden" id="unread"></span></button>
+    <button class="fab emote-fab" id="emoteFab" aria-label="Send emote">😀</button>
     <div class="emote-grid hidden" id="emoteGrid"></div>
     <div class="chat hidden" id="chat">
-      <div class="chat-head"><b>Table chat</b><button class="icon" id="chatClose">✕</button></div>
+      <div class="chat-head"><b>Table chat</b><button class="icon" id="chatClose" aria-label="Close chat">✕</button></div>
       <div class="chat-log" id="chatLog"></div>
       <form class="chat-form" id="chatForm"><input id="chatInput" maxlength="140" placeholder="Say something…" autocomplete="off"><button class="btn primary">Send</button></form>
     </div>
@@ -108,7 +134,7 @@
   <!-- Menu -->
   <div class="modal hidden" id="menu">
     <div class="sheet">
-      <div class="sheet-head"><h2>Menu</h2><button class="icon" data-close>✕</button></div>
+      <div class="sheet-head"><h2>Menu</h2><button class="icon" data-close aria-label="Close menu">✕</button></div>
       <div id="hostBox" class="group">
         <h3>Host controls</h3>
         <div class="row"><button class="btn primary" id="startBtn">Start game</button><button class="btn" id="addBot">+ Bot</button><button class="btn" id="removeBot">− Bot</button></div>
@@ -120,7 +146,7 @@
         <label>Bomb pot style <select id="setBombStyle"><option value="classic">Classic</option><option value="double">Double board</option><option value="plo">4-card double board (PLO)</option></select></label>
         <p class="fine style-how" id="styleHow"></p>
         <label>Turn timer <select id="setTimer"><option value="15">15s</option><option value="25">25s</option><option value="40">40s</option><option value="60">60s</option></select></label>
-        <div class="row"><button class="btn" id="bombNextBtn">💣 Bomb next hand</button></div>
+        <div class="row"><button class="btn" id="bombNextBtn">💣 Bomb next hand</button><button class="btn" id="newSessionMenuBtn">🔄 New session</button></div>
       </div>
       <div class="group">
         <h3>Your view</h3>
@@ -137,24 +163,72 @@
         <div class="snd-row snd-col"><div class="snd-lab"><span>Music volume</span><b id="musicPct"></b></div><input type="range" id="musicVol" min="0" max="100" aria-label="Music volume"></div>
       </div>
       <div class="group">
-        <div class="row"><button class="btn" id="editChar">✏️ Character</button><button class="btn" data-open="howto">How to play</button><button class="btn" id="shareBtn">Invite</button></div>
-        <div class="row"><button class="btn" id="rebuyMenu">Get free chips</button><button class="btn danger" id="leaveBtn">Leave table</button></div>
+        <div class="row"><button class="btn" id="editChar">✏️ Character</button><button class="btn" data-open="howto">📖 How to play</button><button class="btn" id="shareBtn">🔗 Invite</button></div>
+        <div class="row"><button class="btn" id="statsMenuBtn">🏆 Scorecard</button><button class="btn" id="rebuyMenu">Get free chips</button><button class="btn danger" id="leaveBtn">Leave</button></div>
       </div>
     </div>
   </div>
 
+  <!-- How to Play & Hand Rankings Modal -->
   <div class="modal hidden" id="howto">
-    <div class="sheet">
-      <div class="sheet-head"><h2>How to play</h2><button class="icon" data-close>✕</button></div>
-      <div class="howto">
-        <p><b>Goal:</b> win chips by having the best 5-card hand at the end, or by getting everyone else to fold.</p>
-        <p><b>Each hand:</b> you get 2 cards. 5 shared cards come out in the middle: the <b>flop</b> (3), the <b>turn</b> (1) and the <b>river</b> (1). Use any 5 of your 7 cards.</p>
-        <p><b>Your turn</b> (your seat glows): <b>Fold</b> to give up, <b>Check</b> to pass if nobody bet, <b>Call</b> to match a bet, or <b>Raise</b> to bet more. No-limit means you can bet everything you have (<b>All-in</b>).</p>
-        <p><b>Blinds:</b> the two players left of the dealer button (D) put in a small and big blind to start the action. A raise has to be at least as big as the last raise.</p>
-        <p><b>💣 Bomb pots:</b> everyone puts in the same ante, there's no betting before the flop, and the flop comes right away. Big pot, lots of action.</p>
-        <p><b>All-in and side pots:</b> if you go all-in you can only win what you matched. Extra chips go to a side pot for the others.</p>
-        <p><b>Hand ranks</b> (best to worst): Royal Flush, Straight Flush, Four of a Kind, Full House, Flush, Straight, Three of a Kind, Two Pair, Pair, High Card. Your hand's name shows under your cards.</p>
-        <p><b>Out of chips?</b> Tap <b>Get free chips</b>. It's all play money.</p>
+    <div class="sheet sheet-wide">
+      <div class="sheet-head"><h2>♠ How to Play Roch 'Em</h2><button class="icon" data-close aria-label="Close how to play">✕</button></div>
+      <div class="modal-tabs" role="tablist">
+        <button class="mtab on" data-htab="rules" role="tab" aria-selected="true">Texas Hold'em Rules</button>
+        <button class="mtab" data-htab="ranks" role="tab" aria-selected="false">Hand Rankings (1–10)</button>
+      </div>
+      <div class="howto" id="howtoRules">
+        <div class="rule-card">
+          <h4>1. Goal &amp; Flow of a Hand</h4>
+          <p>Make the best <b>5-card poker hand</b> using any combination of your <b>2 hole cards</b> and the <b>5 community cards</b> — or win the pot by making everyone else fold.</p>
+          <p class="streets"><b>4 Betting Streets:</b> Pre-Flop (2 hole cards) → <b>Flop</b> (3 shared) → <b>Turn</b> (4th card) → <b>River</b> (5th card) → Showdown.</p>
+        </div>
+        <div class="rule-card">
+          <h4>2. Dealer Button (D) &amp; Blinds</h4>
+          <p>The <b>Dealer Button (D)</b> moves clockwise after every hand. The two players left of the button post the <b>Small Blind (SB)</b> and <b>Big Blind (BB)</b> to seed the pot. In 2-player heads-up, the button posts the Small Blind and acts first pre-flop.</p>
+        </div>
+        <div class="rule-card">
+          <h4>3. Your Actions</h4>
+          <p>When your seat glows green: <b>Fold</b> (give up the hand), <b>Check</b> (pass when no bet is live), <b>Call</b> (match the current bet), or <b>Bet / Raise</b> (must be at least as large as the previous bet/raise). No-Limit means you can shove <b>All-In</b> at any time.</p>
+        </div>
+        <div class="rule-card">
+          <h4>4. All-In, Side Pots &amp; Tiebreakers</h4>
+          <p>Going <b>All-In</b> lets you win up to what you matched from each player; extra chips automatically form a <b>Side Pot</b> for players with chips left. Identical hands compare <b>kickers</b> (highest remaining cards); exact ties <b>split the pot</b> (odd chip goes left of the button).</p>
+        </div>
+        <div class="rule-card">
+          <h4>5. 💣 Bomb Pots &amp; Free Play Money</h4>
+          <p>In a <b>Bomb Pot</b>, everyone antes the same amount, pre-flop betting is skipped, and action jumps straight to the flop! In <b>4-Card PLO Double Board</b>, you must use <b>exactly 2 hole + 3 board cards</b>, and each board awards half the pot. Out of chips? Tap <b>Get free chips</b> anytime — 100% play money.</p>
+        </div>
+      </div>
+      <div class="howto hidden" id="howtoRanks">
+        <p class="ranks-intro">Ranked from strongest (<b>#1 Royal Flush</b>) to weakest (<b>#10 High Card</b>). Your live best hand always shows under your cards.</p>
+        <ol class="m-ranks">
+          <li><span class="mr-n">1</span><div class="mr-info"><b>Royal Flush</b><small>A-K-Q-J-10 of the same suit</small></div><span class="hr-ex"><i class="mc">A<b>♠</b></i><i class="mc">K<b>♠</b></i><i class="mc">Q<b>♠</b></i><i class="mc">J<b>♠</b></i><i class="mc">10<b>♠</b></i></span></li>
+          <li><span class="mr-n">2</span><div class="mr-info"><b>Straight Flush</b><small>5 in sequence, same suit</small></div><span class="hr-ex"><i class="mc red">9<b>♥</b></i><i class="mc red">8<b>♥</b></i><i class="mc red">7<b>♥</b></i><i class="mc red">6<b>♥</b></i><i class="mc red">5<b>♥</b></i></span></li>
+          <li><span class="mr-n">3</span><div class="mr-info"><b>Four of a Kind</b><small>4 cards of the same rank</small></div><span class="hr-ex"><i class="mc">K<b>♠</b></i><i class="mc red">K<b>♥</b></i><i class="mc red">K<b>♦</b></i><i class="mc">K<b>♣</b></i><i class="mc">3<b>♠</b></i></span></li>
+          <li><span class="mr-n">4</span><div class="mr-info"><b>Full House</b><small>Three of a kind + a pair</small></div><span class="hr-ex"><i class="mc">Q<b>♠</b></i><i class="mc red">Q<b>♥</b></i><i class="mc red">Q<b>♦</b></i><i class="mc">8<b>♣</b></i><i class="mc">8<b>♠</b></i></span></li>
+          <li><span class="mr-n">5</span><div class="mr-info"><b>Flush</b><small>Any 5 cards of the same suit</small></div><span class="hr-ex"><i class="mc red">A<b>♦</b></i><i class="mc red">J<b>♦</b></i><i class="mc red">8<b>♦</b></i><i class="mc red">4<b>♦</b></i><i class="mc red">2<b>♦</b></i></span></li>
+          <li><span class="mr-n">6</span><div class="mr-info"><b>Straight</b><small>5 in sequence, mixed suits (A-2-3-4-5 counts)</small></div><span class="hr-ex"><i class="mc">10<b>♠</b></i><i class="mc red">9<b>♥</b></i><i class="mc red">8<b>♦</b></i><i class="mc">7<b>♣</b></i><i class="mc">6<b>♠</b></i></span></li>
+          <li><span class="mr-n">7</span><div class="mr-info"><b>Three of a Kind</b><small>3 cards of the same rank</small></div><span class="hr-ex"><i class="mc">7<b>♠</b></i><i class="mc red">7<b>♥</b></i><i class="mc red">7<b>♦</b></i><i class="mc">K<b>♣</b></i><i class="mc">2<b>♠</b></i></span></li>
+          <li><span class="mr-n">8</span><div class="mr-info"><b>Two Pair</b><small>Two different pairs + kicker</small></div><span class="hr-ex"><i class="mc">A<b>♠</b></i><i class="mc red">A<b>♥</b></i><i class="mc red">9<b>♦</b></i><i class="mc">9<b>♣</b></i><i class="mc">4<b>♠</b></i></span></li>
+          <li><span class="mr-n">9</span><div class="mr-info"><b>One Pair</b><small>Two cards of the same rank</small></div><span class="hr-ex"><i class="mc">J<b>♠</b></i><i class="mc red">J<b>♥</b></i><i class="mc red">A<b>♦</b></i><i class="mc">8<b>♣</b></i><i class="mc">3<b>♠</b></i></span></li>
+          <li><span class="mr-n">10</span><div class="mr-info"><b>High Card</b><small>Highest card plays if no hand made</small></div><span class="hr-ex"><i class="mc">A<b>♠</b></i><i class="mc red">K<b>♥</b></i><i class="mc red">9<b>♦</b></i><i class="mc">6<b>♣</b></i><i class="mc">2<b>♠</b></i></span></li>
+        </ol>
+      </div>
+    </div>
+  </div>
+
+  <!-- Session Scorecard & Superlatives Modal -->
+  <div class="modal hidden" id="statsModal">
+    <div class="sheet sheet-wide">
+      <div class="sheet-head"><h2>🏆 Table Scorecard &amp; Awards</h2><button class="icon" data-close aria-label="Close scorecard">✕</button></div>
+      <div class="stats-meta" id="statsMeta"></div>
+      <div class="sup-grid" id="supGrid"></div>
+      <div class="standings" id="standingsList"></div>
+      <div class="row stats-actions">
+        <button class="btn primary" id="saveScorecardBtn">📸 Save Winner Card PNG</button>
+        <button class="btn" id="shareStatsInviteBtn">🔗 Copy Invite</button>
+        <button class="btn hidden" id="newSessionBtn">🔄 New Session</button>
       </div>
     </div>
   </div>

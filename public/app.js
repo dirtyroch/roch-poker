@@ -58,16 +58,18 @@
   function setMute(m) { muted = m; LS.set('mute', m); $('#soundBtn').textContent = m ? '🔇' : '🔊'; $('#soundBtn').setAttribute('aria-label', m ? 'Unmute all sound' : 'Mute all sound'); musicSync(); syncAudioUI(); }
 
   // ---------- Music: public-domain ragtime piano loop (see CREDITS.md). On by default, low volume, starts after the first tap ----------
-  let musicOn = LS.get('music', true), musicVol = LS.get('musicVol', 0.18), mus = null, gesture = false;
+  let musicOn = LS.get('music', true), musicVol = LS.get('musicVol', 0.36), mus = null, gesture = false;
   function musicSync() {
     const want = musicOn && musicVol > 0 && !muted && gesture && !document.hidden;
-    if (want && !mus) { mus = new Audio('audio/music/maple-leaf-rag.mp3'); mus.loop = true; mus.preload = 'auto'; }
+    if (want && !mus) { mus = new Audio('audio/music/maple-leaf-rag.mp3'); mus.loop = true; mus.preload = 'auto'; mus.setAttribute('playsinline', ''); mus.setAttribute('webkit-playsinline', ''); }
     if (!mus) return;
     mus.volume = Math.max(0, Math.min(1, musicVol));
     if (want) mus.play().catch(() => {}); else mus.pause();
   }
-  const firstGesture = () => { if (gesture) return; gesture = true; ['pointerdown', 'keydown', 'touchend'].forEach(ev => document.removeEventListener(ev, firstGesture, true)); musicSync(); };
-  ['pointerdown', 'keydown', 'touchend'].forEach(ev => document.addEventListener(ev, firstGesture, true));
+  // iOS Safari only grants playback on touchend/click; if an earlier gesture was refused, every later tap retries.
+  const firstGesture = () => { gesture = true; if (!mus || mus.paused) musicSync(); };
+  ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, firstGesture, { capture: true, passive: true }));
+  try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (_) {}
   document.addEventListener('visibilitychange', musicSync);
   warmSfx(); // decode every effect once, up front
 
